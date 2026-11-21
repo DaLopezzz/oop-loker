@@ -19,30 +19,57 @@ class AdminPerusahaan(Pengguna):
         perusahaan: Perusahaan,
         status_aktif: bool = True,
     ) -> None:
-        pass
+        super().__init__(id_pengguna, nama, email, password_hash, status_aktif)
+        self.__perusahaan: Perusahaan = perusahaan
 
     @property
     def perusahaan(self) -> Perusahaan:
-        pass
+        return self.__perusahaan
+
+    def _validasi_hrd_milik_perusahaan(self, hrd: HRD) -> None:
+        if hrd.perusahaan.id_perusahaan != self.__perusahaan.id_perusahaan:
+            raise ValueError("HRD bukan bagian dari perusahaan ini.")
 
     def kelola_profil_perusahaan(
         self, nama: str, alamat: str, deskripsi: str, email: str
     ) -> None:
-        pass
+        self.__perusahaan.ubah_profil(nama, alamat, deskripsi, email)
 
     def buat_akun_hrd(
         self, nama: str, email: str, password: str, jabatan: str
     ) -> HRD:
-        pass
+        from models.hrd import HRD
+
+        hrd = HRD(
+            id_pengguna=0,
+            nama=nama,
+            email=email,
+            password_hash=Pengguna.hash_password(password),
+            perusahaan=self.__perusahaan,
+            jabatan=jabatan,
+        )
+        self.__perusahaan.tambah_hrd(hrd)
+        return hrd
 
     def ubah_akun_hrd(self, hrd: HRD, jabatan: str) -> None:
-        pass
+        self._validasi_hrd_milik_perusahaan(hrd)
+        hrd.jabatan = jabatan
 
     def nonaktifkan_hrd(self, hrd: HRD) -> None:
-        pass
+        self._validasi_hrd_milik_perusahaan(hrd)
+        hrd.nonaktifkan_akun()
 
     def get_role(self) -> str:
-        pass
+        return "ADMIN_PERUSAHAAN"
 
     def tampilkan_dashboard(self) -> None:
-        pass
+        print(f"\n=== DASHBOARD ADMIN PERUSAHAAN ({self.nama}) ===")
+        print(
+            f"Perusahaan: {self.__perusahaan.nama} "
+            f"[{self.__perusahaan.status_verifikasi.value}]"
+        )
+        print("1. Lihat & Kelola Profil Perusahaan")
+        print("2. Buat Akun HRD")
+        print("3. Kelola Akun HRD (Daftar / Ubah Jabatan / Nonaktifkan)")
+        print("4. Ubah Profil & Password Akun")
+        print("0. Logout")

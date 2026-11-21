@@ -20,26 +20,40 @@ class AdminSistem(Pengguna):
         password_hash: str,
         status_aktif: bool = True,
     ) -> None:
-        pass
+        super().__init__(id_pengguna, nama, email, password_hash, status_aktif)
 
     def verifikasi_pengajuan(
         self, pengajuan: PengajuanPerusahaan, disetujui: bool, alasan: str
     ) -> Optional[Perusahaan]:
-        pass
+        if disetujui:
+            return pengajuan.setujui(self)
+        pengajuan.tolak(self, alasan)
+        return None
 
     def kelola_pengguna(self, pengguna: Pengguna, status_aktif: bool) -> None:
-        pass
+        if status_aktif:
+            pengguna.aktifkan_akun()
+        else:
+            pengguna.nonaktifkan_akun()
 
     def kelola_perusahaan(
         self, perusahaan: Perusahaan, status: StatusVerifikasi
     ) -> None:
-        pass
+        perusahaan.status_verifikasi = status
 
-    def pantau_lowongan_global(self) -> list[Lowongan]:
-        pass
+    def pantau_lowongan_global(
+        self, daftar_lowongan: Optional[list[Lowongan]] = None
+    ) -> list[Lowongan]:
+        return list(daftar_lowongan) if daftar_lowongan is not None else []
 
     def get_role(self) -> str:
-        pass
+        return "ADMIN_SISTEM"
 
     def tampilkan_dashboard(self) -> None:
-        pass
+        print(f"\n=== DASHBOARD ADMIN SISTEM ({self.nama}) ===")
+        print("1. Verifikasi Pengajuan Perusahaan")
+        print("2. Kelola Akun Pengguna")
+        print("3. Kelola Status Perusahaan")
+        print("4. Pantau Lowongan Global")
+        print("5. Ubah Profil & Password Akun")
+        print("0. Logout")

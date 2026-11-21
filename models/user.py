@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from models.enums import StatusLowongan
 from models.pengguna import Pengguna
+from util.validator import Validator
 
 if TYPE_CHECKING:
     from models.lamaran import Lamaran
@@ -22,51 +24,78 @@ class User(Pengguna):
         cv_path: str = "",
         status_aktif: bool = True,
     ) -> None:
-        pass
+        super().__init__(id_pengguna, nama, email, password_hash, status_aktif)
+        self.__nomor_telepon: str = nomor_telepon.strip()
+        self.__alamat: str = alamat.strip()
+        self.__cv_path: str = ""
+        if cv_path.strip():
+            self.cv_path = cv_path
 
     @property
     def nomor_telepon(self) -> str:
-        pass
+        return self.__nomor_telepon
 
     @nomor_telepon.setter
     def nomor_telepon(self, nilai: str) -> None:
-        pass
+        self.__nomor_telepon = Validator.cek_teks(nilai, "Nomor telepon")
 
     @property
     def alamat(self) -> str:
-        pass
+        return self.__alamat
 
     @alamat.setter
     def alamat(self, nilai: str) -> None:
-        pass
+        self.__alamat = Validator.cek_teks(nilai, "Alamat")
 
     @property
     def cv_path(self) -> str:
-        pass
+        return self.__cv_path
 
     @cv_path.setter
     def cv_path(self, nilai: str) -> None:
-        pass
+        path = Validator.cek_teks(nilai, "Path CV")
+        if not path.lower().endswith((".pdf", ".doc", ".docx")):
+            raise ValueError("Format CV harus berupa file .pdf, .doc, atau .docx.")
+        self.__cv_path = path
 
     def unggah_cv(self, path: str) -> None:
-        pass
+        self.cv_path = path
 
     def cari_lowongan(self, kriteria: str) -> list[Lowongan]:
-        pass
+        return []
 
     def kirim_lamaran(self, lowongan: Lowongan) -> Lamaran:
-        pass
+        from models.lamaran import Lamaran
+
+        if not self.__cv_path:
+            raise ValueError("CV wajib diunggah sebelum mengirim lamaran.")
+        if lowongan.status != StatusLowongan.TERBUKA:
+            raise ValueError("Lamaran hanya dapat dikirim ke lowongan yang berstatus TERBUKA.")
+        return Lamaran(id_lamaran=0, pelamar=self, lowongan=lowongan)
 
     def pantau_lamaran(self) -> list[Lamaran]:
-        pass
+        return []
 
     def ajukan_perusahaan(
         self, nama: str, alamat: str, email: str, deskripsi: str
     ) -> PengajuanPerusahaan:
-        pass
+        from models.pengajuan_perusahaan import PengajuanPerusahaan
+
+        return PengajuanPerusahaan(
+            id_pengajuan=0,
+            pemohon=self,
+            nama_perusahaan=nama,
+            alamat_perusahaan=alamat,
+            email_perusahaan=email,
+            deskripsi_perusahaan=deskripsi,
+        )
 
     def get_role(self) -> str:
-        pass
+        return "USER"
 
     def tampilkan_dashboard(self) -> None:
-        pass
+        print(f"\n=== DASHBOARD USER ({self.nama}) ===")
+        print("1. Cari & Filter Lowongan")
+        print("2. Pantau Status Lamaran")
+        print("3. Ajukan Pendaftaran Perusahaan")
+        print("0. Logout")

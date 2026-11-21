@@ -3,7 +3,8 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING, Optional
 
-from models.enums import StatusPengajuan
+from models.enums import StatusPengajuan, StatusVerifikasi
+from util.validator import Validator
 
 if TYPE_CHECKING:
     from models.admin_sistem import AdminSistem
@@ -25,38 +26,83 @@ class PengajuanPerusahaan:
         alasan_penolakan: str = "",
         diverifikasi_oleh: Optional[AdminSistem] = None,
     ) -> None:
-        pass
+        self.__id_pengajuan: int = id_pengajuan
+        self.__pemohon: User = pemohon
+        self.__nama_perusahaan: str = Validator.cek_teks(nama_perusahaan, "Nama perusahaan")
+        self.__alamat_perusahaan: str = Validator.cek_teks(alamat_perusahaan, "Alamat perusahaan")
+        self.__email_perusahaan: str = Validator.cek_email(email_perusahaan)
+        self.__deskripsi_perusahaan: str = Validator.cek_teks(
+            deskripsi_perusahaan, "Deskripsi perusahaan"
+        )
+        self.__tanggal_pengajuan: datetime = tanggal_pengajuan or datetime.now()
+        self.__status: StatusPengajuan = status
+        self.__alasan_penolakan: str = alasan_penolakan
+        self.__diverifikasi_oleh: Optional[AdminSistem] = diverifikasi_oleh
 
     @property
     def id_pengajuan(self) -> int:
-        pass
+        return self.__id_pengajuan
+
+    def _tetapkan_id(self, id_baru: int) -> None:
+        if self.__id_pengajuan == 0:
+            self.__id_pengajuan = id_baru
 
     @property
     def pemohon(self) -> User:
-        pass
+        return self.__pemohon
 
     @property
     def nama_perusahaan(self) -> str:
-        pass
+        return self.__nama_perusahaan
+
+    @property
+    def alamat_perusahaan(self) -> str:
+        return self.__alamat_perusahaan
+
+    @property
+    def email_perusahaan(self) -> str:
+        return self.__email_perusahaan
+
+    @property
+    def deskripsi_perusahaan(self) -> str:
+        return self.__deskripsi_perusahaan
 
     @property
     def tanggal_pengajuan(self) -> datetime:
-        pass
+        return self.__tanggal_pengajuan
 
     @property
     def status(self) -> StatusPengajuan:
-        pass
+        return self.__status
 
     @property
     def alasan_penolakan(self) -> str:
-        pass
+        return self.__alasan_penolakan
 
     @property
     def diverifikasi_oleh(self) -> Optional[AdminSistem]:
-        pass
+        return self.__diverifikasi_oleh
 
     def setujui(self, admin: AdminSistem) -> Perusahaan:
-        pass
+        from models.perusahaan import Perusahaan
+
+        if self.__status != StatusPengajuan.DIAJUKAN:
+            raise ValueError("Pengajuan perusahaan ini sudah diverifikasi sebelumnya.")
+        self.__status = StatusPengajuan.DISETUJUI
+        self.__diverifikasi_oleh = admin
+        self.__alasan_penolakan = ""
+        return Perusahaan(
+            id_perusahaan=0,
+            nama=self.__nama_perusahaan,
+            alamat=self.__alamat_perusahaan,
+            deskripsi=self.__deskripsi_perusahaan,
+            email=self.__email_perusahaan,
+            status_verifikasi=StatusVerifikasi.DISETUJUI,
+        )
 
     def tolak(self, admin: AdminSistem, alasan: str) -> None:
-        pass
+        if self.__status != StatusPengajuan.DIAJUKAN:
+            raise ValueError("Pengajuan perusahaan ini sudah diverifikasi sebelumnya.")
+        self.__alasan_penolakan = Validator.cek_teks(alasan, "Alasan penolakan")
+        self.__status = StatusPengajuan.DITOLAK
+        self.__diverifikasi_oleh = admin

@@ -20,34 +20,48 @@ class Lamaran:
         status: StatusLamaran = StatusLamaran.MENUNGGU_REVIEW,
         catatan_hrd: str = "",
     ) -> None:
-        pass
+        self.__id_lamaran: int = id_lamaran
+        self.__pelamar: User = pelamar
+        self.__lowongan: Lowongan = lowongan
+        self.__tanggal_lamaran: datetime = tanggal_lamaran or datetime.now()
+        self.__status: StatusLamaran = status
+        self.__catatan_hrd: str = catatan_hrd
 
     @property
     def id_lamaran(self) -> int:
-        pass
+        return self.__id_lamaran
+
+    def _tetapkan_id(self, id_baru: int) -> None:
+        if self.__id_lamaran == 0:
+            self.__id_lamaran = id_baru
 
     @property
     def pelamar(self) -> User:
-        pass
+        return self.__pelamar
 
     @property
     def lowongan(self) -> Lowongan:
-        pass
+        return self.__lowongan
 
     @property
     def tanggal_lamaran(self) -> datetime:
-        pass
+        return self.__tanggal_lamaran
 
     @property
     def status(self) -> StatusLamaran:
-        pass
+        return self.__status
 
     @property
     def catatan_hrd(self) -> str:
-        pass
+        return self.__catatan_hrd
 
     def ubah_status(self, status: StatusLamaran, catatan: str) -> None:
-        pass
+        if self.__status != StatusLamaran.MENUNGGU_REVIEW:
+            raise ValueError("Status akhir lamaran sudah dikunci dan tidak dapat diubah kembali.")
+        if status not in (StatusLamaran.DITERIMA, StatusLamaran.DITOLAK):
+            raise ValueError("Keputusan akhir lamaran harus DITERIMA atau DITOLAK.")
+        self.__status = status
+        self.__catatan_hrd = catatan.strip()
 
     def tambah_catatan(self, catatan: str) -> None:
-        pass
+        self.__catatan_hrd = catatan.strip()

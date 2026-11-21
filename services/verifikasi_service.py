@@ -1,2 +1,167 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Optional
+
+from models.admin_perusahaan import AdminPerusahaan
+from models.hrd import HRD
+
+if TYPE_CHECKING:
+    from dao.pengguna_dao import PenggunaDAO
+    from dao.perusahaan_dao import PerusahaanDAO
+    from models.admin_sistem import AdminSistem
+    from models.enums import StatusVerifikasi
+    from models.pengajuan_perusahaan import PengajuanPerusahaan
+    from models.pengguna import Pengguna
+    from models.perusahaan import Perusahaan
+
+
 class VerifikasiService:
-    pass
+    def __init__(
+        self, perusahaan_dao: PerusahaanDAO, pengguna_dao: PenggunaDAO
+    ) -> None:
+        self.__perusahaan_dao: PerusahaanDAO = perusahaan_dao
+        self.__pengguna_dao: PenggunaDAO = pengguna_dao
+
+    def daftar_pengajuan(self) -> list[PengajuanPerusahaan]:
+        return self.__perusahaan_dao.find_all_pengajuan()
+
+    def proses_verifikasi(
+        self,
+        admin: AdminSistem,
+        id_pengajuan: int,
+        disetujui: bool,
+        alasan: str = "",
+    ) -> tuple[bool, str]:
+        pengajuan = self.__perusahaan_dao.find_pengajuan_by_id(id_pengajuan)
+        if pengajuan is None:
+            return False, "Pengajuan perusahaan tidak ditemukan."
+
+        try:
+            perusahaan_baru = admin.verifikasi_pengajuan(pengajuan, disetujui, alasan)
+        except ValueError as exc:
+            return False, str(exc)
+
+        if disetujui and perusahaan_baru is not None:
+            saved_pt = self.__perusahaan_dao.simpan_perusahaan_dan_pengajuan(
+                perusahaan_baru, pengajuan
+            )
+            pemohon = pengajuan.pemohon
+            admin_pt = AdminPerusahaan(
+                id_pengguna=pemohon.id_pengguna,
+                nama=pemohon.nama,
+                email=pemohon.email,
+                password_hash=pemohon._get_password_hash(),
+                perusahaan=saved_pt,
+                status_aktif=pemohon.status_aktif,
+            )
+            self.__pengguna_dao.update(admin_pt)
+            return (
+                True,
+                f"Perusahaan '{saved_pt.nama}' disetujui & role '{pemohon.nama}' "
+                "diperbarui menjadi AdminPerusahaan.",
+            )
+
+        self.__perusahaan_dao.update_status_pengajuan(pengajuan)
+        return True, "Pengajuan perusahaan ditolak."
+
+    def daftar_pengguna(self) -> list[Pengguna]:
+        return self.__pengguna_dao.find_all()
+
+    def ubah_status_pengguna(
+        self, admin: AdminSistem, id_pengguna: int, status_aktif: bool
+    ) -> tuple[bool, str]:
+        if admin.id_pengguna == id_pengguna and not status_aktif:
+            return False, "Admin Sistem tidak dapat menonaktifkan akunnya sendiri."
+        pengguna = self.__pengguna_dao.find_by_id(id_pengguna)
+        if pengguna is None:
+            return False, "Pengguna tidak ditemukan."
+        admin.kelola_pengguna(pengguna, status_aktif)
+        self.__pengguna_dao.update(pengguna)
+        status_teks = "diaktifkan" if status_aktif else "dinonaktifkan"
+        return True, f"Akun '{pengguna.nama}' berhasil {status_teks}."
+
+    def daftar_perusahaan(self) -> list[Perusahaan]:
+        return self.__perusahaan_dao.find_all()
+
+    def ubah_status_perusahaan(
+        self, admin: AdminSistem, id_perusahaan: int, status: StatusVerifikasi
+    ) -> tuple[bool, str]:
+        perusahaan = self.__perusahaan_dao.find_by_id(id_perusahaan)
+        if perusahaan is None:
+            return False, "Perusahaan tidak ditemukan."
+        admin.kelola_perusahaan(perusahaan, status)
+        self.__perusahaan_dao.update_perusahaan(perusahaan)
+        return True, f"Status perusahaan '{perusahaan.nama}' diubah menjadi {status.value}."
+
+    def kelola_profil_perusahaan(
+        self,
+        admin_pt: AdminPerusahaan,
+        nama: str,
+        alamat: str,
+        deskripsi: str,
+        email: str,
+    ) -> tuple[bool, str]:
+        try:
+            admin_pt.kelola_profil_perusahaan(nama, alamat, deskripsi, email)
+            self.__perusahaan_dao.update_perusahaan(admin_pt.perusahaan)
+            return True, "Profil perusahaan berhasil diperbarui."
+        except ValueError as exc:
+            return False, str(exc)
+
+    def buat_akun_hrd(
+        self,
+        admin_pt: AdminPerusahaan,
+        nama: str,
+        email: str,
+        password: str,
+        jabatan: str,
+    ) -> tuple[bool, str, Optional[HRD]]:
+        if self.__pengguna_dao.find_by_email(email) is not None:
+            return False, "Email sudah terdaftar pada sistem.", None
+        try:
+            hrd = admin_pt.buat_akun_hrd(nama, email, password, jabatan)
+            saved_hrd = self.__pengguna_dao.insert(hrd)
+            return True, f"Akun HRD '{saved_hrd.nama}' berhasil dibuat.", saved_hrd  # type: ignore[return-value]
+        except ValueError as exc:
+            return False, str(exc), None
+
+    def daftar_hrd_perusahaan(self, admin_pt: AdminPerusahaan) -> list[HRD]:
+        return [
+            p
+            for p in self.__pengguna_dao.find_all()
+            if isinstance(p, HRD)
+            and p.perusahaan.id_perusahaan == admin_pt.perusahaan.id_perusahaan
+        ]
+
+    def _cari_hrd_perusahaan(
+        self, admin_pt: AdminPerusahaan, id_hrd: int
+    ) -> Optional[HRD]:
+        pengguna = self.__pengguna_dao.find_by_id(id_hrd)
+        if not isinstance(pengguna, HRD):
+            return None
+        if pengguna.perusahaan.id_perusahaan != admin_pt.perusahaan.id_perusahaan:
+            return None
+        return pengguna
+
+    def ubah_jabatan_hrd(
+        self, admin_pt: AdminPerusahaan, id_hrd: int, jabatan: str
+    ) -> tuple[bool, str]:
+        hrd = self._cari_hrd_perusahaan(admin_pt, id_hrd)
+        if hrd is None:
+            return False, "Akun HRD tidak ditemukan di perusahaan ini."
+        try:
+            admin_pt.ubah_akun_hrd(hrd, jabatan)
+            self.__pengguna_dao.update(hrd)
+            return True, f"Jabatan HRD '{hrd.nama}' berhasil diubah menjadi '{hrd.jabatan}'."
+        except ValueError as exc:
+            return False, str(exc)
+
+    def nonaktifkan_hrd(
+        self, admin_pt: AdminPerusahaan, id_hrd: int
+    ) -> tuple[bool, str]:
+        hrd = self._cari_hrd_perusahaan(admin_pt, id_hrd)
+        if hrd is None:
+            return False, "Akun HRD tidak ditemukan di perusahaan ini."
+        admin_pt.nonaktifkan_hrd(hrd)
+        self.__pengguna_dao.update(hrd)
+        return True, f"Akun HRD '{hrd.nama}' berhasil dinonaktifkan."
