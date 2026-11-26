@@ -10,7 +10,6 @@ if TYPE_CHECKING:
 
 
 class PerusahaanDAOImpl(PerusahaanDAO):
-    # ponytail: in-memory list storage; swap with MySQL implementation later
     def __init__(
         self,
         data_perusahaan: Optional[list[Perusahaan]] = None,

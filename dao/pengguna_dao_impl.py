@@ -9,7 +9,6 @@ if TYPE_CHECKING:
 
 
 class PenggunaDAOImpl(PenggunaDAO):
-    # ponytail: in-memory list storage; swap with MySQL implementation later
     def __init__(self, data_awal: Optional[list[Pengguna]] = None) -> None:
         self.__daftar_pengguna: list[Pengguna] = list(data_awal) if data_awal else []
 
