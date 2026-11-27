@@ -7,7 +7,7 @@ Use Case Diagram ini menggambarkan interaksi fungsional antara empat jenis aktor
 ## Aktor dan Tanggung Jawab
 
 ### 1. User (Pencari Kerja)
-* Melakukan registrasi akun dan login ke sistem.
+* Melakukan Sign Up (registrasi akun) dan login ke sistem.
 * Melihat dashboard User.
 * Mengelola profil pribadi dan mengunggah CV.
 * Mencari dan memfilter lowongan pekerjaan (berdasarkan posisi, lokasi, jenis pekerjaan, dan rentang gaji).
@@ -74,7 +74,7 @@ actor "Admin Sistem" as AS
 
 rectangle "GET A JOB" {
     ' Use Case Autentikasi & Umum
-    usecase "Registrasi Akun" as UC_Reg
+    usecase "Sign Up\n(Registrasi Akun)" as UC_Reg
     usecase "Login" as UC_Login
     usecase "Tampil Dashboard" as UC_Dash
 

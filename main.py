@@ -1,19 +1,12 @@
 from __future__ import annotations
 
-from dao.lamaran_dao_impl import LamaranDAOImpl
 from dao.lowongan_dao_impl import LowonganDAOImpl
 from dao.pengguna_dao_impl import PenggunaDAOImpl
 from dao.perusahaan_dao_impl import PerusahaanDAOImpl
 from models.admin_perusahaan import AdminPerusahaan
 from models.admin_sistem import AdminSistem
-from models.enums import StatusLowongan, StatusVerifikasi
-from models.hrd import HRD
-from models.lamaran import Lamaran
-from models.lowongan import Lowongan
-from models.pengajuan_perusahaan import PengajuanPerusahaan
+from models.enums import StatusVerifikasi
 from models.pengguna import Pengguna
-from models.perusahaan import Perusahaan
-from models.user import User
 from services.auth_service import AuthService
 from services.lowongan_service import LowonganService
 from services.verifikasi_service import VerifikasiService
@@ -26,86 +19,6 @@ def _input_int(prompt: str) -> int | None:
     except ValueError:
         print("Input harus berupa angka.")
         return None
-
-
-def _seed_data() -> tuple[
-    PenggunaDAOImpl, PerusahaanDAOImpl, LowonganDAOImpl, LamaranDAOImpl
-]:
-    pengguna_dao = PenggunaDAOImpl()
-    perusahaan_dao = PerusahaanDAOImpl()
-    lowongan_dao = LowonganDAOImpl()
-    lamaran_dao = LamaranDAOImpl()
-
-    admin_sistem = AdminSistem(
-        id_pengguna=0,
-        nama="Super Admin",
-        email="admin@getajob.id",
-        password_hash=Pengguna.hash_password("admin123"),
-    )
-    pengguna_dao.insert(admin_sistem)
-
-    pt_nusantara = perusahaan_dao.insert_perusahaan(
-        Perusahaan(
-            id_perusahaan=0,
-            nama="PT Nusantara Digital",
-            alamat="Jl. Sudirman No. 10, Jakarta",
-            deskripsi="Perusahaan teknologi layanan cloud dan AI.",
-            email="kontak@nusantara.co.id",
-            status_verifikasi=StatusVerifikasi.DISETUJUI,
-        )
-    )
-
-    admin_pt = AdminPerusahaan(
-        id_pengguna=0,
-        nama="Budi Santoso",
-        email="budi@nusantara.co.id",
-        password_hash=Pengguna.hash_password("budi123"),
-        perusahaan=pt_nusantara,
-    )
-    pengguna_dao.insert(admin_pt)
-
-    hrd_andi = admin_pt.buat_akun_hrd(
-        nama="Andi Wijaya",
-        email="andi@nusantara.co.id",
-        password="hrd123",
-        jabatan="Senior Recruiter",
-    )
-    pengguna_dao.insert(hrd_andi)
-
-    loker = hrd_andi.buat_lowongan(
-        posisi="Backend Python Developer",
-        deskripsi="Membangun API layanan rekrutmen.",
-        persyaratan="Python 3, OOP, MySQL",
-        lokasi="Jakarta",
-        gaji_min=8000000.0,
-        gaji_max=12000000.0,
-    )
-    loker.buka()
-    lowongan_dao.insert(loker)
-
-    user_siti = User(
-        id_pengguna=0,
-        nama="Siti Aminah",
-        email="siti@mail.com",
-        password_hash=Pengguna.hash_password("siti123"),
-        nomor_telepon="081234567890",
-        alamat="Bandung",
-        cv_path="cv_siti.pdf",
-    )
-    pengguna_dao.insert(user_siti)
-
-    lamaran_dao.insert(Lamaran(id_lamaran=0, pelamar=user_siti, lowongan=loker))
-
-    perusahaan_dao.insert_pengajuan(
-        user_siti.ajukan_perusahaan(
-            nama="CV Maju Jaya",
-            alamat="Jl. Asia Afrika No. 5, Bandung",
-            email="hr@majujaya.id",
-            deskripsi="Konsultan IT dan pengembangan perangkat lunak.",
-        )
-    )
-
-    return pengguna_dao, perusahaan_dao, lowongan_dao, lamaran_dao
 
 
 def _menu_ubah_akun_pribadi(

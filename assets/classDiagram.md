@@ -322,154 +322,174 @@ skinparam enum {
 ' 1. ABSTRACT SUPERCLASS
 ' ==========================================
 abstract class Pengguna {
-    # id_pengguna : int
-    # nama : str
-    # email : str
-    - password_hash : str
-    # status_aktif : bool
+    # _id_pengguna : int
+    # _nama : str
+    # _email : str
+    - __password_hash : str
+    # _status_aktif : bool
     --
-    + get_id_pengguna() : int
-    + get_nama() : str
-    + set_nama(nama : str) : void
-    + get_email() : str
-    + set_email(email : str) : void
-    + is_status_aktif() : bool
-    + ubah_password(password_baru : str) : void
-    + aktifkan_akun() : void
-    + nonaktifkan_akun() : void
+    + <<property>> id_pengguna() : int
+    + <<property>> nama() : str
+    + <<setter>> nama(nilai : str) : None
+    + <<property>> email() : str
+    + <<setter>> email(nilai : str) : None
+    + <<property>> status_aktif() : bool
+    + ubah_profil(nama : str, email : str) : None
+    + ubah_password(password_lama : str, password_baru : str) : bool
+    + verifikasi_password(password : str) : bool
+    + aktifkan_akun() : None
+    + nonaktifkan_akun() : None
     + {abstract} get_role() : str
+    + {abstract} tampilkan_dashboard() : None
 }
 
 ' ==========================================
 ' 2. SUBCLASSES (AKTOR SISTEM)
 ' ==========================================
 class AdminSistem {
-    - kode_admin : str
     --
-    + get_kode_admin() : str
-    + verifikasi_pengajuan(id_pengajuan : int, disetujui : bool) : void
-    + kelola_pengguna(id_pengguna : int, aktif : bool) : void
-    + hapus_akun(id_pengguna : int) : void
-    + kelola_perusahaan(id_perusahaan : int) : void
+    + verifikasi_pengajuan(pengajuan : PengajuanPerusahaan, disetujui : bool, alasan : str) : Optional<Perusahaan>
+    + kelola_pengguna(pengguna : Pengguna, status_aktif : bool) : None
+    + hapus_akun(pengguna : Pengguna) : None
+    + kelola_perusahaan(perusahaan : Perusahaan, status : StatusVerifikasi) : None
     + pantau_lowongan_global() : list<Lowongan>
     + get_role() : str
+    + tampilkan_dashboard() : None
 }
 
 class User {
-    - nomor_telepon : str
-    - alamat : str
-    - cv_path : str
+    - __nomor_telepon : str
+    - __alamat : str
+    - __cv_path : str
     --
-    + get_nomor_telepon() : str
-    + set_nomor_telepon(no_telp : str) : void
-    + get_alamat() : str
-    + set_alamat(alamat : str) : void
-    + get_cv_path() : str
-    + unggah_cv(path : str) : void
+    + <<property>> nomor_telepon() : str
+    + <<setter>> nomor_telepon(nilai : str) : None
+    + <<property>> alamat() : str
+    + <<setter>> alamat(nilai : str) : None
+    + <<property>> cv_path() : str
+    + <<setter>> cv_path(nilai : str) : None
+    + unggah_cv(path : str) : None
     + cari_lowongan(kriteria : str) : list<Lowongan>
     + kirim_lamaran(lowongan : Lowongan) : Lamaran
     + pantau_lamaran() : list<Lamaran>
-    + ajukan_perusahaan(data : Perusahaan) : PengajuanPerusahaan
+    + ajukan_perusahaan(nama : str, alamat : str, email : str, deskripsi : str) : PengajuanPerusahaan
     + get_role() : str
+    + tampilkan_dashboard() : None
 }
 
 class HRD {
-    - jabatan : str
-    - perusahaan : Perusahaan
+    - __perusahaan : Perusahaan
+    - __jabatan : str
     --
-    + get_jabatan() : str
-    + set_jabatan(jabatan : str) : void
-    + get_perusahaan() : Perusahaan
-    + buat_lowongan(data : Lowongan) : Lowongan
-    + ubah_lowongan(id_lowongan : int) : void
-    + buka_lowongan(id_lowongan : int) : void
-    + tutup_lowongan(id_lowongan : int) : void
-    + review_lamaran(id_lamaran : int) : void
-    + putuskan_status(lamaran : Lamaran, status : StatusLamaran) : void
+    + <<property>> perusahaan() : Perusahaan
+    + <<property>> jabatan() : str
+    + <<setter>> jabatan(nilai : str) : None
+    + buat_lowongan(posisi : str, deskripsi : str, persyaratan : str, lokasi : str, gaji_min : float, gaji_max : float) : Lowongan
+    + ubah_lowongan(lowongan : Lowongan, posisi : str, deskripsi : str, persyaratan : str, lokasi : str, gaji_min : float, gaji_max : float) : None
+    + buka_lowongan(lowongan : Lowongan) : None
+    + tutup_lowongan(lowongan : Lowongan) : None
+    + review_lamaran(lamaran : Lamaran) : dict
+    + putuskan_status(lamaran : Lamaran, status : StatusLamaran, catatan : str) : None
     + get_role() : str
+    + tampilkan_dashboard() : None
 }
 
 class AdminPerusahaan {
-    - perusahaan : Perusahaan
+    - __perusahaan : Perusahaan
     --
-    + get_perusahaan() : Perusahaan
-    + kelola_profil_perusahaan() : void
-    + buat_akun_hrd(data : HRD) : HRD
-    + ubah_akun_hrd(id_hrd : int) : void
-    + nonaktifkan_hrd(id_hrd : int) : void
+    + <<property>> perusahaan() : Perusahaan
+    + kelola_profil_perusahaan(nama : str, alamat : str, deskripsi : str, email : str) : None
+    + buat_akun_hrd(nama : str, email : str, password : str, jabatan : str) : HRD
+    + ubah_akun_hrd(hrd : HRD, jabatan : str) : None
+    + nonaktifkan_hrd(hrd : HRD) : None
     + get_role() : str
+    + tampilkan_dashboard() : None
 }
 
 ' ==========================================
 ' 3. DOMAIN ENTITIES
 ' ==========================================
 class PengajuanPerusahaan {
-    - id_pengajuan : int
-    - tanggal_pengajuan : datetime
-    - status : StatusPengajuan
-    - alasan_penolakan : str
+    - __id_pengajuan : int
+    - __pemohon : User
+    - __nama_perusahaan : str
+    - __alamat_perusahaan : str
+    - __email_perusahaan : str
+    - __deskripsi_perusahaan : str
+    - __tanggal_pengajuan : datetime
+    - __status : StatusPengajuan
+    - __alasan_penolakan : str
+    - __diverifikasi_oleh : Optional<AdminSistem>
     --
-    + get_id_pengajuan() : int
-    + get_tanggal_pengajuan() : datetime
-    + get_status() : StatusPengajuan
-    + get_alasan_penolakan() : str
-    + ajukan() : void
-    + setujui() : void
-    + tolak(alasan : str) : void
+    + <<property>> id_pengajuan() : int
+    + <<property>> pemohon() : User
+    + <<property>> nama_perusahaan() : str
+    + <<property>> tanggal_pengajuan() : datetime
+    + <<property>> status() : StatusPengajuan
+    + <<property>> alasan_penolakan() : str
+    + <<property>> diverifikasi_oleh() : Optional<AdminSistem>
+    + setujui(admin : AdminSistem) : Perusahaan
+    + tolak(admin : AdminSistem, alasan : str) : None
 }
 
 class Lamaran {
-    - id_lamaran : int
-    - tanggal_lamaran : datetime
-    - status : StatusLamaran
-    - catatan_hrd : str
+    - __id_lamaran : int
+    - __pelamar : User
+    - __lowongan : Lowongan
+    - __tanggal_lamaran : datetime
+    - __status : StatusLamaran
+    - __catatan_hrd : str
     --
-    + get_id_lamaran() : int
-    + get_tanggal_lamaran() : datetime
-    + get_status() : StatusLamaran
-    + get_catatan_hrd() : str
-    + ajukan() : void
-    + ubah_status(status_baru : StatusLamaran) : void
-    + tambah_catatan(catatan : str) : void
+    + <<property>> id_lamaran() : int
+    + <<property>> pelamar() : User
+    + <<property>> lowongan() : Lowongan
+    + <<property>> tanggal_lamaran() : datetime
+    + <<property>> status() : StatusLamaran
+    + <<property>> catatan_hrd() : str
+    + ubah_status(status : StatusLamaran, catatan : str) : None
+    + tambah_catatan(catatan : str) : None
 }
 
 class Lowongan {
-    - id_lowongan : int
-    - posisi : str
-    - deskripsi : str
-    - persyaratan : str
-    - lokasi : str
-    - gaji_min : float
-    - gaji_max : float
-    - status : StatusLowongan
-    - tanggal_dibuat : datetime
-    - tanggal_tutup : datetime
+    - __id_lowongan : int
+    - __perusahaan : Perusahaan
+    - __dibuat_oleh : HRD
+    - __posisi : str
+    - __deskripsi : str
+    - __persyaratan : str
+    - __lokasi : str
+    - __gaji_min : float
+    - __gaji_max : float
+    - __status : StatusLowongan
+    - __tanggal_dibuat : datetime
+    - __tanggal_tutup : Optional<datetime>
     --
-    + get_id_lowongan() : int
-    + get_posisi() : str
-    + set_gaji(min : float, max : float) : void
-    + get_status() : StatusLowongan
-    + ubah_detail() : void
-    + buka() : void
-    + tutup() : void
+    + <<property>> id_lowongan() : int
+    + <<property>> posisi() : str
+    + <<property>> status() : StatusLowongan
+    + ubah_detail(posisi : str, deskripsi : str, persyaratan : str, lokasi : str, gaji_min : float, gaji_max : float) : None
+    + buka() : None
+    + tutup() : None
     + sesuai_kriteria(kriteria : str) : bool
 }
 
 class Perusahaan {
-    - id_perusahaan : int
-    - nama : str
-    - alamat : str
-    - deskripsi : str
-    - email : str
-    - status_verifikasi : StatusVerifikasi
+    - __id_perusahaan : int
+    - __nama : str
+    - __alamat : str
+    - __deskripsi : str
+    - __email : str
+    - __status_verifikasi : StatusVerifikasi
+    - __daftar_hrd : list<HRD>
+    - __daftar_lowongan : list<Lowongan>
     --
-    + get_id_perusahaan() : int
-    + get_nama() : str
-    + set_nama(nama : str) : void
-    + get_status_verifikasi() : StatusVerifikasi
-    + ubah_profil() : void
-    + tambah_hrd(hrd : HRD) : void
-    + tambah_lowongan(lowongan : Lowongan) : void
+    + <<property>> id_perusahaan() : int
+    + <<property>> nama() : str
+    + <<setter>> nama(nilai : str) : None
+    + <<property>> status_verifikasi() : StatusVerifikasi
+    + ubah_profil(nama : str, alamat : str, deskripsi : str, email : str) : None
+    + tambah_hrd(hrd : HRD) : None
+    + tambah_lowongan(lowongan : Lowongan) : None
 }
 
 ' ==========================================
