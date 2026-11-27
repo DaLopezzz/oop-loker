@@ -29,7 +29,7 @@ Use Case Diagram ini menggambarkan interaksi fungsional antara empat jenis aktor
 ### 4. Admin Sistem
 * Login dan melihat dashboard administrasi sistem.
 * Memverifikasi pengajuan pendaftaran perusahaan dari User (menyetujui dan mempromosikan role pemohon menjadi Admin Perusahaan, atau menolak pengajuan).
-* Mengelola akun seluruh pengguna dan status perusahaan.
+* Mengelola akun seluruh pengguna (aktivasi, nonaktif, dan hapus akun) serta status perusahaan.
 * Memantau data lowongan pekerjaan secara global.
 
 ## Alur Utama

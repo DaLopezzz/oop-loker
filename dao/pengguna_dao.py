@@ -27,3 +27,7 @@ class PenggunaDAO(ABC):
     @abstractmethod
     def update(self, pengguna: Pengguna) -> bool:
         pass
+
+    @abstractmethod
+    def delete(self, id_pengguna: int) -> bool:
+        pass

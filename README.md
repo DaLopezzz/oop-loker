@@ -8,17 +8,41 @@ Untuk Tugas Akhir Pemrograman Berbasis Objek (PBO). Kelompok 5, yang beranggotak
 | 2513030127 | Aqliza Junior Hikam Ramadhan |
 
 
+## Latar Belakang
+
+Proses pencarian kerja dan rekrutmen sering kali terhambat karena informasi lowongan, berkas pelamar, serta proses seleksi masih tersebar dan sulit dipantau secara terstruktur. **GET A JOB** dibangun sebagai sistem portal lowongan kerja berbasis *Object-Oriented Programming* (OOP) yang memisahkan hak akses dan alur kerja secara jelas untuk empat aktor utama (**User / Pencari Kerja**, **Admin Perusahaan**, **HRD**, dan **Admin Sistem**) agar proses publikasi lowongan, pendaftaran perusahaan, hingga seleksi pelamar berjalan rapi, tervalidasi, dan mudah dikembangkan.
+
+## Penerapan 4 Pilar OOP
+
+1. **Abstraction (Abstraksi):** Menyembunyikan detail teknis melalui kontrak kelas abstrak (`ABC` dan `@abstractmethod`) sehingga kelas turunan wajib mengimplementasikan perilaku intinya.
+   * *Implementasi:* `Pengguna(ABC)` di `models/pengguna.py` (`get_role()`, `tampilkan_dashboard()`), serta interface DAO (`PenggunaDAO`, `PerusahaanDAO`, `LowonganDAO`, `LamaranDAO`) di `dao/*_dao.py`.
+2. **Inheritance (Pewarisan):** Kelas anak mewarisi atribut dan method umum dari kelas induk untuk menghindari duplikasi kode.
+   * *Implementasi:* `User`, `AdminPerusahaan`, `HRD`, dan `AdminSistem` mewarisi `Pengguna` via `super().__init__(...)`, serta setiap `*_dao_impl.py` mewarisi kontrak `*_dao.py`.
+3. **Polymorphism (Polimorfisme):** Method dengan *signature* yang sama menghasilkan perilaku berbeda sesuai objek aktor yang menjalankannya.
+   * *Implementasi:* *Method overriding* `get_role()` dan `tampilkan_dashboard()` pada `User` (`models/user.py`), `AdminPerusahaan` (`models/admin_perusahaan.py`), `HRD` (`models/hrd.py`), dan `AdminSistem` (`models/admin_sistem.py`).
+4. **Encapsulation (Enkapsulasi):** Melindungi data internal objek dari akses langsung agar integritas dan validasi bisnis tetap terjaga.
+   * *Implementasi:* Atribut *protected* (`_id_pengguna`, `_nama`, `_email`, `_status_aktif`) pada `Pengguna`, atribut *private* (`__password_hash`, `__gaji_min`, `__gaji_max`, `__status`, `__cv_path`), serta validasi `@property`/`@setter` (format email di `Pengguna`, ekstensi CV di `User`, rentang gaji di `Lowongan`, dan penguncian status akhir `Lamaran` melalui `ubah_status()`).
+
 ## Arsitektur Program
 
-Proyek ini menerapkan pola arsitektur berlapis (*Layered Architecture*) dan pola *Data Access Object* (DAO) untuk memisahkan entitas domain, logika bisnis, kontrak serta implementasi akses database MySQL, dan antarmuka program:
+Proyek ini menerapkan pola arsitektur berlapis (*Layered Architecture*) dan pola *Data Access Object* (DAO) untuk memisahkan entitas domain, logika bisnis, kontrak serta implementasi akses data (saat ini berbasis `list` in-memory sebelum integrasi MySQL), dan antarmuka program:
 
 ```tree
 oop-loker/
 │
 ├── assets/                          # Dokumentasi diagram UML dan sumber PlantUML
-│   ├── useCase.png
+│   ├── useCase.webp
 │   ├── useCase.md
-│   └── classDiagram.md
+│   ├── classDiagram.webp
+│   ├── classDiagram.md
+│   ├── SequenceDiagram.md
+│   ├── SequenceDiagramScenario1.webp
+│   ├── SequenceDiagramScenario2.webp
+│   ├── SequenceDiagramScenario3.webp
+│   ├── ActivityDiagram.md
+│   ├── ActivityDiagram1.webp
+│   ├── ActivityDiagram2.webp
+│   └── ActivityDiagram3.webp
 │
 ├── models/                          # Representasi data / entity class (OOP Domain)
 │   ├── __init__.py

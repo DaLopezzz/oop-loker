@@ -259,3 +259,20 @@ class PenggunaDAOImpl(PenggunaDAO):
         finally:
             cursor.close()
             conn.close()
+
+    def delete(self, id_pengguna: int) -> bool:
+        conn = self.__get_connection()
+        cursor = conn.cursor()
+        try:
+            cursor.execute(
+                "DELETE FROM pengguna WHERE id_pengguna = %s",
+                (id_pengguna,),
+            )
+            conn.commit()
+            return cursor.rowcount > 0
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            cursor.close()
+            conn.close()

@@ -152,6 +152,7 @@ Enum digunakan untuk membatasi nilai status agar konsisten di seluruh lapisan ap
 * **Method:**
   * `+ verifikasi_pengajuan(pengajuan : PengajuanPerusahaan, disetujui : bool, alasan : str) : Optional<Perusahaan>`
   * `+ kelola_pengguna(pengguna : Pengguna, status_aktif : bool) : None`
+  * `+ hapus_akun(pengguna : Pengguna) : None`
   * `+ kelola_perusahaan(perusahaan : Perusahaan, status : StatusVerifikasi) : None`
   * `+ pantau_lowongan_global() : list<Lowongan>`
   * `+ get_role() : str` *(override)*
@@ -348,6 +349,7 @@ class AdminSistem {
     + get_kode_admin() : str
     + verifikasi_pengajuan(id_pengajuan : int, disetujui : bool) : void
     + kelola_pengguna(id_pengguna : int, aktif : bool) : void
+    + hapus_akun(id_pengguna : int) : void
     + kelola_perusahaan(id_perusahaan : int) : void
     + pantau_lowongan_global() : list<Lowongan>
     + get_role() : str

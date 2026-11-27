@@ -80,6 +80,19 @@ class VerifikasiService:
         status_teks = "diaktifkan" if status_aktif else "dinonaktifkan"
         return True, f"Akun '{pengguna.nama}' berhasil {status_teks}."
 
+    def hapus_pengguna(
+        self, admin: AdminSistem, id_pengguna: int
+    ) -> tuple[bool, str]:
+        pengguna = self.__pengguna_dao.find_by_id(id_pengguna)
+        if pengguna is None:
+            return False, "Pengguna tidak ditemukan."
+        try:
+            admin.hapus_akun(pengguna)
+            self.__pengguna_dao.delete(id_pengguna)
+            return True, f"Akun '{pengguna.nama}' berhasil dihapus."
+        except ValueError as exc:
+            return False, str(exc)
+
     def daftar_perusahaan(self) -> list[Perusahaan]:
         return self.__perusahaan_dao.find_all()
 

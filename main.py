@@ -172,12 +172,15 @@ def _jalankan_dashboard_admin_sistem(
             for u in verifikasi_service.daftar_pengguna():
                 status = "Aktif" if u.status_aktif else "Nonaktif"
                 print(f"[{u.id_pengguna}] {u.nama} | {u.email} | {u.get_role()} | {status}")
-            id_u = _input_int("Masukkan ID Pengguna yang diubah statusnya (0 batal): ")
+            id_u = _input_int("Masukkan ID Pengguna yang akan dikelola (0 batal): ")
             if not id_u:
                 continue
-            aksi = input("Aktifkan (a) / Nonaktifkan (n): ").strip().lower()
+            aksi = input("Aktifkan (a) / Nonaktifkan (n) / Hapus (d): ").strip().lower()
             if aksi in ("a", "n"):
                 _, pesan = verifikasi_service.ubah_status_pengguna(admin, id_u, aksi == "a")
+                print(pesan)
+            elif aksi == "d":
+                _, pesan = verifikasi_service.hapus_pengguna(admin, id_u)
                 print(pesan)
 
         elif pilihan == "3":
