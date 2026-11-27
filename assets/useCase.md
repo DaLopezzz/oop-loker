@@ -9,7 +9,7 @@ Use Case Diagram ini menggambarkan interaksi fungsional antara empat jenis aktor
 ### 1. User (Pencari Kerja)
 * Melakukan Sign Up (registrasi akun) dan login ke sistem.
 * Melihat dashboard User.
-* Mengelola profil pribadi dan mengunggah CV.
+* Mengelola profil pribadi dan mengunggah CV (membuka *storage* lokal via *file dialog*, lalu menyalin berkas ke direktori `dokumen/{user.email}/{nama}.pdf`).
 * Mencari dan memfilter lowongan pekerjaan (berdasarkan posisi, lokasi, jenis pekerjaan, dan rentang gaji).
 * Mengirim lamaran pekerjaan pada lowongan yang berstatus terbuka.
 * Memantau status lamaran (`Menunggu Review`, `Diterima`, atau `Ditolak`).

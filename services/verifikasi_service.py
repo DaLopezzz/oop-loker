@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from models.pengajuan_perusahaan import PengajuanPerusahaan
     from models.pengguna import Pengguna
     from models.perusahaan import Perusahaan
+    from models.user import User
 
 
 class VerifikasiService:
@@ -24,8 +25,32 @@ class VerifikasiService:
         self.__perusahaan_dao: PerusahaanDAO = perusahaan_dao
         self.__pengguna_dao: PenggunaDAO = pengguna_dao
 
+    def ajukan_perusahaan(
+        self,
+        user: User,
+        nama: str,
+        alamat: str,
+        email: str,
+        deskripsi: str,
+    ) -> tuple[bool, str]:
+        try:
+            pengajuan = user.ajukan_perusahaan(nama, alamat, email, deskripsi)
+            saved = self.__perusahaan_dao.insert_pengajuan(pengajuan)
+            return (
+                True,
+                f"Pengajuan perusahaan '{saved.nama_perusahaan}' (ID: {saved.id_pengajuan}) "
+                "berhasil dikirim dan menunggu verifikasi Admin Sistem.",
+            )
+        except ValueError as exc:
+            return False, str(exc)
+        except mysql.connector.Error as exc:
+            return False, f"Gagal menyimpan pengajuan ke database: {exc}"
+
     def daftar_pengajuan(self) -> list[PengajuanPerusahaan]:
-        return self.__perusahaan_dao.find_all_pengajuan()
+        try:
+            return self.__perusahaan_dao.find_all_pengajuan()
+        except mysql.connector.Error:
+            return []
 
     def proses_verifikasi(
         self,
@@ -34,37 +59,41 @@ class VerifikasiService:
         disetujui: bool,
         alasan: str = "",
     ) -> tuple[bool, str]:
-        pengajuan = self.__perusahaan_dao.find_pengajuan_by_id(id_pengajuan)
-        if pengajuan is None:
-            return False, "Pengajuan perusahaan tidak ditemukan."
-
         try:
+            pengajuan = self.__perusahaan_dao.find_pengajuan_by_id(id_pengajuan)
+            if pengajuan is None:
+                return False, "Pengajuan perusahaan tidak ditemukan."
+
             perusahaan_baru = admin.verifikasi_pengajuan(pengajuan, disetujui, alasan)
+
+            if disetujui and perusahaan_baru is not None:
+                saved_pt = self.__perusahaan_dao.simpan_perusahaan_dan_pengajuan(
+                    perusahaan_baru, pengajuan
+                )
+                pemohon = pengajuan.pemohon
+                admin_pt = AdminPerusahaan(
+                    id_pengguna=pemohon.id_pengguna,
+                    nama=pemohon.nama,
+                    email=pemohon.email,
+                    password_hash=pemohon._get_password_hash(),
+                    perusahaan=saved_pt,
+                    status_aktif=pemohon.status_aktif,
+                )
+                self.__pengguna_dao.update(admin_pt)
+                return (
+                    True,
+                    f"Perusahaan '{saved_pt.nama}' disetujui & role '{pemohon.nama}' "
+                    "diperbarui menjadi AdminPerusahaan.",
+                )
+
+            self.__perusahaan_dao.update_status_pengajuan(pengajuan)
+            return True, "Pengajuan perusahaan ditolak."
         except ValueError as exc:
             return False, str(exc)
-
-        if disetujui and perusahaan_baru is not None:
-            saved_pt = self.__perusahaan_dao.simpan_perusahaan_dan_pengajuan(
-                perusahaan_baru, pengajuan
-            )
-            pemohon = pengajuan.pemohon
-            admin_pt = AdminPerusahaan(
-                id_pengguna=pemohon.id_pengguna,
-                nama=pemohon.nama,
-                email=pemohon.email,
-                password_hash=pemohon._get_password_hash(),
-                perusahaan=saved_pt,
-                status_aktif=pemohon.status_aktif,
-            )
-            self.__pengguna_dao.update(admin_pt)
-            return (
-                True,
-                f"Perusahaan '{saved_pt.nama}' disetujui & role '{pemohon.nama}' "
-                "diperbarui menjadi AdminPerusahaan.",
-            )
-
-        self.__perusahaan_dao.update_status_pengajuan(pengajuan)
-        return True, "Pengajuan perusahaan ditolak."
+        except mysql.connector.IntegrityError:
+            return False, "Email perusahaan sudah terdaftar."
+        except mysql.connector.Error as exc:
+            return False, f"Gagal memproses verifikasi di database: {exc}"
 
     def daftar_pengguna(self) -> list[Pengguna]:
         try:
@@ -104,17 +133,23 @@ class VerifikasiService:
             return False, f"Gagal menghapus akun dari database: {exc}"
 
     def daftar_perusahaan(self) -> list[Perusahaan]:
-        return self.__perusahaan_dao.find_all()
+        try:
+            return self.__perusahaan_dao.find_all()
+        except mysql.connector.Error:
+            return []
 
     def ubah_status_perusahaan(
         self, admin: AdminSistem, id_perusahaan: int, status: StatusVerifikasi
     ) -> tuple[bool, str]:
-        perusahaan = self.__perusahaan_dao.find_by_id(id_perusahaan)
-        if perusahaan is None:
-            return False, "Perusahaan tidak ditemukan."
-        admin.kelola_perusahaan(perusahaan, status)
-        self.__perusahaan_dao.update_perusahaan(perusahaan)
-        return True, f"Status perusahaan '{perusahaan.nama}' diubah menjadi {status.value}."
+        try:
+            perusahaan = self.__perusahaan_dao.find_by_id(id_perusahaan)
+            if perusahaan is None:
+                return False, "Perusahaan tidak ditemukan."
+            admin.kelola_perusahaan(perusahaan, status)
+            self.__perusahaan_dao.update_perusahaan(perusahaan)
+            return True, f"Status perusahaan '{perusahaan.nama}' diubah menjadi {status.value}."
+        except mysql.connector.Error as exc:
+            return False, f"Gagal memperbarui perusahaan di database: {exc}"
 
     def kelola_profil_perusahaan(
         self,
@@ -130,6 +165,10 @@ class VerifikasiService:
             return True, "Profil perusahaan berhasil diperbarui."
         except ValueError as exc:
             return False, str(exc)
+        except mysql.connector.IntegrityError:
+            return False, "Email perusahaan sudah digunakan."
+        except mysql.connector.Error as exc:
+            return False, f"Gagal memperbarui perusahaan di database: {exc}"
 
     def buat_akun_hrd(
         self,

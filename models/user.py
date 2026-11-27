@@ -96,6 +96,8 @@ class User(Pengguna):
     def tampilkan_dashboard(self) -> None:
         print(f"\n=== DASHBOARD USER ({self.nama}) ===")
         print("1. Cari & Filter Lowongan")
-        print("2. Pantau Status Lamaran")
-        print("3. Ajukan Pendaftaran Perusahaan")
+        print("2. Kirim Lamaran Pekerjaan")
+        print("3. Kelola Profil & Unggah CV")
+        print("4. Pantau Status Lamaran")
+        print("5. Ajukan Pendaftaran Perusahaan")
         print("0. Logout")

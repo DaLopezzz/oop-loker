@@ -23,7 +23,7 @@
 - **Library Eksternal** (wajib diinstal via `pip`):
   - `mysql-connector-python` — driver koneksi Python ke database MySQL
 - **Library Bawaan Python (*Standard Library*)** (sudah tersedia otomatis, tidak perlu instalasi):
-  - `abc`, `datetime`, `enum`, `hashlib`, `typing`
+  - `abc`, `datetime`, `enum`, `hashlib`, `os`, `re`, `shutil`, `tkinter` (file dialog unggah CV), `typing`
 
 Instalasi library eksternal:
 ```bash
@@ -187,6 +187,10 @@ oop-loker/
 │   ├── database_connection.py       # Helper koneksi database MySQL
 │   ├── session.py                   # Menyimpan sesi pengguna yang sedang aktif
 │   └── validator.py                 # Validasi input teks, format email, & rentang gaji
+│
+├── dokumen/                         # Direktori penyimpanan berkas CV terupload (otomatis dibuat)
+│   └── <user.email>/
+│       └── <nama>.pdf               # Berkas CV user hasil salin dari storage lokal
 │
 └── main.py                          # Entry point program: navigasi menu dinamis per role
 ```

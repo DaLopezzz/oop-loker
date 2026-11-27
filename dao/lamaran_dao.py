@@ -17,6 +17,10 @@ class LamaranDAO(ABC):
         pass
 
     @abstractmethod
+    def find_by_user(self, id_user: int) -> list[Lamaran]:
+        pass
+
+    @abstractmethod
     def cek_sudah_melamar(self, id_user: int, id_lowongan: int) -> bool:
         pass
 

@@ -45,7 +45,7 @@ Seluruh tipe data pada diagram menggunakan *type hinting* Python yang presisi da
 * **Private (`-` $\rightarrow$ `__atribut`):** Diterapkan pada data kredensial (`__password_hash`) dan seluruh atribut entitas domain untuk mencegah perubahan langsung dari luar kelas (*name mangling*).
 * **Getter & Setter Tervalidasi (`@property` & `@setter`):**
   * **`Pengguna`:** Setter `email` memvalidasi format email wajib mengandung `@`; `__password_hash` tidak memiliki setter publik dan hanya dapat diubah melalui `ubah_password()`.
-  * **`User`:** Setter `cv_path` memastikan path berkas CV tidak kosong dan berformat valid sebelum `kirim_lamaran()` dieksekusi.
+  * **`User`:** Setter `cv_path` memastikan path berkas CV tidak kosong dan berformat valid (`.pdf`/`.doc`/`.docx`) sebelum `kirim_lamaran()` dieksekusi; berkas yang diunggah dari *storage* lokal disalin ke direktori `dokumen/{user.email}/{nama}.pdf` (sesuai ekstensi berkas).
   * **`Lowongan`:** Setter `gaji_min` dan `gaji_max` memvalidasi bahwa gaji tidak bernilai negatif dan `gaji_max >= gaji_min`.
   * **`Lamaran`:** Atribut `__status` bersifat *read-only* dari luar (hanya getter) dan hanya berubah melalui `ubah_status()` yang mengunci transisi dari `MENUNGGU_REVIEW` ke `DITERIMA` atau `DITOLAK` (status akhir tidak dapat diubah kembali).
 

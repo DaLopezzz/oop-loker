@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dao.lamaran_dao_impl import LamaranDAOImpl
 from dao.lowongan_dao_impl import LowonganDAOImpl
 from dao.pengguna_dao_impl import PenggunaDAOImpl
 from dao.perusahaan_dao_impl import PerusahaanDAOImpl
@@ -7,7 +8,9 @@ from models.admin_perusahaan import AdminPerusahaan
 from models.admin_sistem import AdminSistem
 from models.enums import StatusVerifikasi
 from models.pengguna import Pengguna
+from models.user import User
 from services.auth_service import AuthService
+from services.lamaran_service import LamaranService
 from services.lowongan_service import LowonganService
 from services.verifikasi_service import VerifikasiService
 from util.session import Session
@@ -19,6 +22,27 @@ def _input_int(prompt: str) -> int | None:
     except ValueError:
         print("Input harus berupa angka.")
         return None
+
+
+def _pilih_file_cv() -> str:
+    try:
+        import tkinter as tk
+        from tkinter import filedialog
+
+        root = tk.Tk()
+        root.withdraw()
+        root.attributes("-topmost", True)
+        path = filedialog.askopenfilename(
+            title="Pilih Berkas CV (.pdf/.doc/.docx)",
+            filetypes=[
+                ("Dokumen CV", "*.pdf *.doc *.docx"),
+                ("Semua File", "*.*"),
+            ],
+        )
+        root.destroy()
+        return path or ""
+    except Exception:
+        return input("Masukkan path lengkap file CV (.pdf/.doc/.docx): ").strip()
 
 
 def _menu_ubah_akun_pribadi(
@@ -224,14 +248,133 @@ def _jalankan_dashboard_admin_perusahaan(
             print("Pilihan tidak valid.")
 
 
+def _jalankan_dashboard_user(
+    user: User,
+    auth_service: AuthService,
+    lowongan_service: LowonganService,
+    lamaran_service: LamaranService,
+    verifikasi_service: VerifikasiService,
+    pengguna_dao: PenggunaDAOImpl,
+) -> None:
+    while True:
+        user.tampilkan_dashboard()
+        pilihan = input("Pilih menu: ").strip()
+
+        if pilihan == "1":
+            print("\n--- Cari & Filter Lowongan ---")
+            kriteria = input("Kata kunci posisi/deskripsi (kosongkan = semua): ").strip()
+            lokasi = input("Filter lokasi (kosongkan = semua): ").strip()
+            gaji_str = input("Filter gaji minimal (kosongkan = semua): ").strip()
+            gaji_min: float | None = None
+            if gaji_str:
+                try:
+                    gaji_min = float(gaji_str)
+                except ValueError:
+                    print("Filter gaji harus berupa angka.")
+                    continue
+            hasil = lowongan_service.cari_lowongan(kriteria, lokasi, gaji_min)
+            if not hasil:
+                print("Tidak ada lowongan terbuka yang sesuai kriteria.")
+                continue
+            for l in hasil:
+                print(
+                    f"[{l.id_lowongan}] {l.posisi} - {l.perusahaan.nama} | {l.lokasi} | "
+                    f"Rp{l.gaji_min:,.0f} - Rp{l.gaji_max:,.0f}"
+                )
+            if input("Lamar salah satu lowongan? (y/n): ").strip().lower() == "y":
+                id_loker = _input_int("Masukkan ID Lowongan: ")
+                if id_loker is not None:
+                    _, pesan = lamaran_service.ajukan_lamaran(user, id_loker)
+                    print(pesan)
+
+        elif pilihan == "2":
+            print("\n--- Kirim Lamaran Pekerjaan ---")
+            id_loker = _input_int("Masukkan ID Lowongan: ")
+            if id_loker is not None:
+                _, pesan = lamaran_service.ajukan_lamaran(user, id_loker)
+                print(pesan)
+
+        elif pilihan == "3":
+            print("\n--- Profil & CV Saya ---")
+            print(f"Nama          : {user.nama}")
+            print(f"Email         : {user.email}")
+            print(f"Nomor Telepon : {user.nomor_telepon or '-'}")
+            print(f"Alamat        : {user.alamat or '-'}")
+            print(f"CV Path       : {user.cv_path or '-'}")
+            print("Aksi: 1. Ubah Profil | 2. Unggah CV (Buka Storage) | 3. Ubah Password | 0. Kembali")
+            aksi = input("Pilih aksi: ").strip()
+            if aksi == "1":
+                nama = input(f"Nama [{user.nama}]: ").strip() or user.nama
+                email = input(f"Email [{user.email}]: ").strip() or user.email
+                telp = input(f"Nomor Telepon [{user.nomor_telepon}]: ").strip()
+                alamat = input(f"Alamat [{user.alamat}]: ").strip()
+                _, pesan = auth_service.kelola_profil_user(
+                    user, nama, email, telp, alamat, ""
+                )
+                print(pesan)
+            elif aksi == "2":
+                print("Membuka penyimpanan lokal untuk memilih file CV...")
+                path_sumber = _pilih_file_cv()
+                if not path_sumber:
+                    print("Unggah CV dibatalkan.")
+                    continue
+                _, pesan = auth_service.unggah_cv_user(user, path_sumber)
+                print(pesan)
+            elif aksi == "3":
+                lama = input("Password lama: ").strip()
+                baru = input("Password baru: ").strip()
+                try:
+                    if user.ubah_password(lama, baru):
+                        pengguna_dao.update(user)
+                        print("Password berhasil diperbarui.")
+                    else:
+                        print("Password lama tidak cocok.")
+                except ValueError as exc:
+                    print(f"Gagal: {exc}")
+
+        elif pilihan == "4":
+            print("\n--- Pantau Status Lamaran Saya ---")
+            daftar = lamaran_service.daftar_lamaran_user(user.id_pengguna)
+            if not daftar:
+                print("Anda belum memiliki riwayat lamaran.")
+                continue
+            for lm in daftar:
+                catatan = lm.catatan_hrd or "-"
+                print(
+                    f"[{lm.id_lamaran}] {lm.lowongan.posisi} - "
+                    f"{lm.lowongan.perusahaan.nama} | Status: {lm.status.value} | "
+                    f"Catatan HRD: {catatan}"
+                )
+
+        elif pilihan == "5":
+            print("\n--- Ajukan Pendaftaran Perusahaan ---")
+            nama_pt = input("Nama Perusahaan: ").strip()
+            alamat_pt = input("Alamat Perusahaan: ").strip()
+            email_pt = input("Email Perusahaan: ").strip()
+            deskripsi_pt = input("Deskripsi Perusahaan: ").strip()
+            _, pesan = verifikasi_service.ajukan_perusahaan(
+                user, nama_pt, alamat_pt, email_pt, deskripsi_pt
+            )
+            print(pesan)
+
+        elif pilihan == "0":
+            auth_service.logout()
+            print("Logout berhasil.")
+            break
+        else:
+            print("Pilihan tidak valid.")
+
+
 def main() -> None:
     pengguna_dao = PenggunaDAOImpl()
     perusahaan_dao = PerusahaanDAOImpl()
     lowongan_dao = LowonganDAOImpl()
+    lamaran_dao = LamaranDAOImpl()
     session = Session()
     auth_service = AuthService(pengguna_dao, session)
     verifikasi_service = VerifikasiService(perusahaan_dao, pengguna_dao)
     lowongan_service = LowonganService(lowongan_dao)
+    lamaran_service = LamaranService(lowongan_dao, lamaran_dao)
 
     while True:
         print("\n=== GET A JOB - SISTEM LOWONGAN KERJA ===")
@@ -279,6 +422,15 @@ def main() -> None:
         elif isinstance(pengguna, AdminPerusahaan):
             _jalankan_dashboard_admin_perusahaan(
                 pengguna, verifikasi_service, auth_service, pengguna_dao
+            )
+        elif isinstance(pengguna, User):
+            _jalankan_dashboard_user(
+                pengguna,
+                auth_service,
+                lowongan_service,
+                lamaran_service,
+                verifikasi_service,
+                pengguna_dao,
             )
         else:
             pengguna.tampilkan_dashboard()
