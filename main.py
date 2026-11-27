@@ -309,7 +309,9 @@ def _jalankan_dashboard_admin_perusahaan(
 
 
 def main() -> None:
-    pengguna_dao, perusahaan_dao, lowongan_dao, _ = _seed_data()
+    pengguna_dao = PenggunaDAOImpl()
+    perusahaan_dao = PerusahaanDAOImpl()
+    lowongan_dao = LowonganDAOImpl()
     session = Session()
     auth_service = AuthService(pengguna_dao, session)
     verifikasi_service = VerifikasiService(perusahaan_dao, pengguna_dao)
@@ -317,14 +319,32 @@ def main() -> None:
 
     while True:
         print("\n=== GET A JOB - SISTEM LOWONGAN KERJA ===")
-        print("Akun Demo: admin@getajob.id (admin123) | budi@nusantara.co.id (budi123)")
         print("1. Login")
+        print("2. Sign Up (Registrasi User)")
         print("0. Keluar")
         pilih = input("Pilih menu: ").strip()
 
         if pilih == "0":
             print("Sampai jumpa!")
             break
+        if pilih == "2":
+            print("\n--- Registrasi Akun User ---")
+            nama = input("Nama lengkap: ").strip()
+            email = input("Email: ").strip()
+            password = input("Password: ").strip()
+            konfirmasi = input("Konfirmasi Password: ").strip()
+            nomor_telepon = input("Nomor Telepon (opsional): ").strip()
+            alamat = input("Alamat (opsional): ").strip()
+            _, pesan, _ = auth_service.sign_up(
+                nama=nama,
+                email=email,
+                password=password,
+                konfirmasi_password=konfirmasi,
+                nomor_telepon=nomor_telepon,
+                alamat=alamat,
+            )
+            print(pesan)
+            continue
         if pilih != "1":
             print("Pilihan tidak valid.")
             continue
