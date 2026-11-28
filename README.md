@@ -56,77 +56,18 @@ python3 main.py
 
 1. [Cara Menjalankan Project](#-cara-menjalankan-project)
 2. [Latar Belakang](#-latar-belakang)
-3. [Use Case Diagram](#-use-case-diagram)
-4. [Class Diagram](#-class-diagram)
-5. [Sequence Diagram](#-sequence-diagram)
-6. [Activity Diagram](#-activity-diagram)
-7. [Implementasi 4 Pilar OOP](#-implementasi-4-pilar-oop)
-8. [Arsitektur Program](#-arsitektur-program)
+3. [Arsitektur Program](#-arsitektur-program)
+4. [Use Case Diagram](#-use-case-diagram)
+5. [Class Diagram](#-class-diagram)
+6. [Sequence Diagram](#-sequence-diagram)
+7. [Activity Diagram](#-activity-diagram)
+8. [Implementasi 4 Pilar OOP](#-implementasi-4-pilar-oop)
 
 ---
 
 ## 🎯 Latar Belakang
 
 Proses pencarian kerja dan rekrutmen sering kali terhambat karena informasi lowongan, berkas pelamar, serta proses seleksi masih tersebar dan sulit dipantau secara terstruktur. **GET A JOB** dibangun sebagai sistem portal lowongan kerja berbasis *Object-Oriented Programming* (OOP) yang memisahkan hak akses dan alur kerja secara jelas untuk empat aktor utama (**User / Pencari Kerja**, **Admin Perusahaan**, **HRD**, dan **Admin Sistem**) agar proses publikasi lowongan, pendaftaran perusahaan, hingga seleksi pelamar berjalan rapi, tervalidasi, dan mudah dikembangkan.
-
----
-
-## 🧩 Use Case Diagram
-
-**Use Case Diagram** memodelkan interaksi antara **4 Aktor** (*User*, *Admin Perusahaan*, *HRD*, dan *Admin Sistem*) dengan beban tugas dan hak akses yang berbeda di dalam batas sistem **GET A JOB**.
-
-![USE CASE DIAGRAM](https://raw.githubusercontent.com/Orchid123-rgb/oop-loker/refs/heads/main/assets/useCase.webp)
-
-> 📄 Untuk melihat detail spesifikasi aktor, batas sistem, dan kode sumber PlantUML, silakan buka [Dokumentasi Use Case Diagram](assets/useCase.md).
-
----
-
-## 🏛️ Class Diagram
-
-**Class Diagram** memodelkan struktur kelas domain, enkapsulasi atribut, *enum* status sistem, serta relasi antar-entitas (*Generalization*, *Association*, *Aggregation*, dan *Composition*).
-
-![CLASS DIAGRAM](https://raw.githubusercontent.com/Orchid123-rgb/oop-loker/refs/heads/main/assets/classDiagram.webp)
-
-> 📄 Untuk melihat rincian atribut, visibilitas, aturan validasi enkapsulasi, serta kode sumber PlantUML, silakan buka [Dokumentasi Class Diagram](assets/classDiagram.md).
-
----
-
-## 🔄 Sequence Diagram
-
-**Sequence Diagram** menggambarkan urutan interaksi dinamis antar-objek pada **3 skenario utama** (*Pengajuan Lamaran User*, *Seleksi Lamaran HRD*, dan *Verifikasi Pengajuan Perusahaan oleh Admin Sistem*).
-
-![Sequence Diagram Scenario 1](https://raw.githubusercontent.com/Orchid123-rgb/oop-loker/refs/heads/main/assets/SequenceDiagramScenario1.webp)
-
-![Sequence Diagram Scenario 2](https://raw.githubusercontent.com/Orchid123-rgb/oop-loker/refs/heads/main/assets/SequenceDiagramScenario2.webp)
-
-![Sequence Diagram Scenario 3](https://raw.githubusercontent.com/Orchid123-rgb/oop-loker/refs/heads/main/assets/SequenceDiagramScenario3.webp)
-
-> 📄 Dokumentasi lengkap dan kode sumber PlantUML silakan buka [Dokumentasi Sequence Diagram](assets/SequenceDiagram.md).
-
----
-
-## ⚡ Activity Diagram
-
-**Activity Diagram** memodelkan alur kerja (*workflow*) proses bisnis sistem lengkap dengan *swimlane* antar aktor, *decision node*, serta aturan validasi.
-
-![ActivityDiagram1](https://raw.githubusercontent.com/Orchid123-rgb/oop-loker/refs/heads/main/assets/ActivityDiagram1.webp)
-
-![ActivityDiagram2](https://raw.githubusercontent.com/Orchid123-rgb/oop-loker/refs/heads/main/assets/ActivityDiagram2.webp)
-
-![ActivityDiagram3](https://raw.githubusercontent.com/Orchid123-rgb/oop-loker/refs/heads/main/assets/ActivityDiagram3.webp)
-
-> 📄 Dokumentasi lengkap dan kode sumber PlantUML silakan buka [Dokumentasi Activity Diagram](assets/ActivityDiagram.md).
-
----
-
-## 🧠 Implementasi 4 Pilar OOP
-
-| Pilar OOP | Penjelasan Singkat | Implementasi pada Project |
-| :--- | :--- | :--- |
-| **1. Abstraction** | Menyembunyikan detail teknis melalui kontrak kelas abstrak (`ABC` & `@abstractmethod`) agar kelas turunan wajib mengimplementasikan perilaku intinya. | • `Pengguna(ABC)` pada [`models/pengguna.py`](models/pengguna.py) dengan `@abstractmethod` `get_role()` dan `tampilkan_dashboard()`.<br>• Kontrak DAO abstrak (`PenggunaDAO`, `PerusahaanDAO`, `LowonganDAO`, `LamaranDAO`) pada [`dao/*_dao.py`](dao/). |
-| **2. Inheritance** | Kelas anak mewarisi atribut dan method umum dari kelas induk untuk menghindari duplikasi kode. | • `User`, `AdminPerusahaan`, `HRD`, dan `AdminSistem` mewarisi `Pengguna` menggunakan `super().__init__(...)`.<br>• Seluruh kelas `*_dao_impl.py` mewarisi kontrak `*_dao.py`. |
-| **3. Polymorphism** | Method dengan *signature* yang sama menghasilkan perilaku berbeda sesuai objek aktor yang menjalankannya. | • *Method overriding* `get_role()` dan `tampilkan_dashboard()` pada [`User`](models/user.py), [`AdminPerusahaan`](models/admin_perusahaan.py), [`HRD`](models/hrd.py), dan [`AdminSistem`](models/admin_sistem.py) saat dipanggil dari [`main.py`](main.py). |
-| **4. Encapsulation** | Melindungi data internal objek dari akses langsung agar integritas dan aturan validasi bisnis tetap terjaga. | • Atribut *protected* (`_id_pengguna`, `_nama`, `_email`, `_status_aktif`) pada `Pengguna` dan atribut *private* (`__password_hash`, `__gaji_min`, `__gaji_max`, `__status`, `__cv_path`).<br>• Validasi `@property`/`@setter`: format email di `Pengguna`, ekstensi CV (`.pdf`/`.doc`/`.docx`) di `User`, rentang gaji (`gaji_max >= gaji_min`) di `Lowongan`, serta penguncian status akhir `Lamaran` melalui `ubah_status()`. |
 
 ---
 
@@ -194,3 +135,65 @@ oop-loker/
 │
 └── main.py                          # Entry point program: navigasi menu dinamis per role
 ```
+
+---
+
+## 🧩 Use Case Diagram
+
+**Use Case Diagram** memodelkan interaksi antara **4 Aktor** (*User*, *Admin Perusahaan*, *HRD*, dan *Admin Sistem*) dengan beban tugas dan hak akses yang berbeda di dalam batas sistem **GET A JOB**.
+
+![USE CASE DIAGRAM](https://raw.githubusercontent.com/Orchid123-rgb/oop-loker/refs/heads/main/assets/useCase.webp)
+
+> 📄 Untuk melihat detail spesifikasi aktor, batas sistem, dan kode sumber PlantUML, silakan buka [Dokumentasi Use Case Diagram](assets/useCase.md).
+
+---
+
+## 🏛️ Class Diagram
+
+**Class Diagram** memodelkan struktur kelas domain, enkapsulasi atribut, *enum* status sistem, serta relasi antar-entitas (*Generalization*, *Association*, *Aggregation*, dan *Composition*).
+
+![CLASS DIAGRAM](https://raw.githubusercontent.com/Orchid123-rgb/oop-loker/refs/heads/main/assets/classDiagram.webp)
+
+> 📄 Untuk melihat rincian atribut, visibilitas, aturan validasi enkapsulasi, serta kode sumber PlantUML, silakan buka [Dokumentasi Class Diagram](assets/classDiagram.md).
+
+---
+
+## 🔄 Sequence Diagram
+
+**Sequence Diagram** menggambarkan urutan interaksi dinamis antar-objek pada **3 skenario utama** (*Pengajuan Lamaran User*, *Seleksi Lamaran HRD*, dan *Verifikasi Pengajuan Perusahaan oleh Admin Sistem*).
+
+![Sequence Diagram Scenario 1](https://raw.githubusercontent.com/Orchid123-rgb/oop-loker/refs/heads/main/assets/SequenceDiagramScenario1.webp)
+
+![Sequence Diagram Scenario 2](https://raw.githubusercontent.com/Orchid123-rgb/oop-loker/refs/heads/main/assets/SequenceDiagramScenario2.webp)
+
+![Sequence Diagram Scenario 3](https://raw.githubusercontent.com/Orchid123-rgb/oop-loker/refs/heads/main/assets/SequenceDiagramScenario3.webp)
+
+> 📄 Dokumentasi lengkap dan kode sumber PlantUML silakan buka [Dokumentasi Sequence Diagram](assets/SequenceDiagram.md).
+
+---
+
+## ⚡ Activity Diagram
+
+**Activity Diagram** memodelkan alur kerja (*workflow*) proses bisnis sistem lengkap dengan *swimlane* antar aktor, *decision node*, serta aturan validasi.
+
+![ActivityDiagram1](https://raw.githubusercontent.com/Orchid123-rgb/oop-loker/refs/heads/main/assets/ActivityDiagram1.webp)
+
+![ActivityDiagram2](https://raw.githubusercontent.com/Orchid123-rgb/oop-loker/refs/heads/main/assets/ActivityDiagram2.webp)
+
+![ActivityDiagram3](https://raw.githubusercontent.com/Orchid123-rgb/oop-loker/refs/heads/main/assets/ActivityDiagram3.webp)
+
+> 📄 Dokumentasi lengkap dan kode sumber PlantUML silakan buka [Dokumentasi Activity Diagram](assets/ActivityDiagram.md).
+
+---
+
+## 🧠 Implementasi 4 Pilar OOP
+
+| Pilar OOP | Penjelasan Singkat | Implementasi pada Project |
+| :--- | :--- | :--- |
+| **1. Abstraction** | Menyembunyikan detail teknis melalui kontrak kelas abstrak (`ABC` & `@abstractmethod`) agar kelas turunan wajib mengimplementasikan perilaku intinya. | • `Pengguna(ABC)` pada [`models/pengguna.py`](models/pengguna.py) dengan `@abstractmethod` `get_role()` dan `tampilkan_dashboard()`.<br>• Kontrak DAO abstrak (`PenggunaDAO`, `PerusahaanDAO`, `LowonganDAO`, `LamaranDAO`) pada [`dao/*_dao.py`](dao/). |
+| **2. Inheritance** | Kelas anak mewarisi atribut dan method umum dari kelas induk untuk menghindari duplikasi kode. | • `User`, `AdminPerusahaan`, `HRD`, dan `AdminSistem` mewarisi `Pengguna` menggunakan `super().__init__(...)`.<br>• Seluruh kelas `*_dao_impl.py` mewarisi kontrak `*_dao.py`. |
+| **3. Polymorphism** | Method dengan *signature* yang sama menghasilkan perilaku berbeda sesuai objek aktor yang menjalankannya. | • *Method overriding* `get_role()` dan `tampilkan_dashboard()` pada [`User`](models/user.py), [`AdminPerusahaan`](models/admin_perusahaan.py), [`HRD`](models/hrd.py), dan [`AdminSistem`](models/admin_sistem.py) saat dipanggil dari [`main.py`](main.py). |
+| **4. Encapsulation** | Melindungi data internal objek dari akses langsung agar integritas dan aturan validasi bisnis tetap terjaga. | • Atribut *protected* (`_id_pengguna`, `_nama`, `_email`, `_status_aktif`) pada `Pengguna` dan atribut *private* (`__password_hash`, `__gaji_min`, `__gaji_max`, `__status`, `__cv_path`).<br>• Validasi `@property`/`@setter`: format email di `Pengguna`, ekstensi CV (`.pdf`/`.doc`/`.docx`) di `User`, rentang gaji (`gaji_max >= gaji_min`) di `Lowongan`, serta penguncian status akhir `Lamaran` melalui `ubah_status()`. |
+
+---
+
