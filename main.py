@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
+
 from dao.lamaran_dao_impl import LamaranDAOImpl
 from dao.lowongan_dao_impl import LowonganDAOImpl
 from dao.pengguna_dao_impl import PenggunaDAOImpl
@@ -55,6 +59,27 @@ def _pilih_file_cv() -> str:
         return path or ""
     except Exception:
         return input("Masukkan path lengkap file CV (.pdf/.doc/.docx): ").strip()
+
+
+def _buka_file_cv(cv_path: str) -> tuple[bool, str]:
+    path = (cv_path or "").strip()
+    if not path:
+        return False, "Pelamar belum mengunggah file CV."
+
+    abs_path = os.path.abspath(path)
+    if not os.path.isfile(abs_path):
+        return False, f"File CV tidak ditemukan di lokasi: {abs_path}"
+
+    try:
+        if os.name == "nt":
+            os.startfile(abs_path)  # type: ignore[attr-defined]
+        elif sys.platform == "darwin":
+            subprocess.Popen(["open", abs_path])
+        else:
+            subprocess.Popen(["xdg-open", abs_path])
+        return True, f"Membuka file CV: {abs_path}"
+    except OSError as exc:
+        return False, f"Gagal membuka file CV: {exc}"
 
 
 def _menu_ubah_akun_pribadi(
@@ -515,6 +540,11 @@ def _jalankan_dashboard_hrd(
             print(f"Tanggal Lamar   : {detail['tanggal_lamaran']}")
             print(f"Status          : {detail['status']}")
             print(f"Catatan HRD     : {detail['catatan_hrd'] or '-'}")
+
+            if detail["cv_path"]:
+                if input("Buka file CV pelamar? (y/n): ").strip().lower() == "y":
+                    _, pesan_cv = _buka_file_cv(detail["cv_path"])
+                    print(pesan_cv)
 
             if detail["status"] != StatusLamaran.MENUNGGU_REVIEW.value:
                 print(
