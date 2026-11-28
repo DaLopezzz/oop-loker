@@ -17,5 +17,13 @@ class LowonganDAO(ABC):
         pass
 
     @abstractmethod
+    def find_by_perusahaan(self, id_perusahaan: int) -> list[Lowongan]:
+        pass
+
+    @abstractmethod
     def insert(self, lowongan: Lowongan) -> Lowongan:
+        pass
+
+    @abstractmethod
+    def update(self, lowongan: Lowongan) -> bool:
         pass

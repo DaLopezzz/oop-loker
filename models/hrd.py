@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from models.enums import StatusLowongan, StatusVerifikasi
 from models.pengguna import Pengguna
 from util.validator import Validator
 
@@ -43,6 +44,12 @@ class HRD(Pengguna):
         if perusahaan_target.id_perusahaan != self.__perusahaan.id_perusahaan:
             raise ValueError("Akses ditolak: objek bukan milik perusahaan ini.")
 
+    def _validasi_perusahaan_disetujui(self) -> None:
+        if self.__perusahaan.status_verifikasi != StatusVerifikasi.DISETUJUI:
+            raise ValueError(
+                "Perusahaan belum berstatus DISETUJUI sehingga tidak dapat memublikasikan lowongan."
+            )
+
     def buat_lowongan(
         self,
         posisi: str,
@@ -51,8 +58,12 @@ class HRD(Pengguna):
         lokasi: str,
         gaji_min: float,
         gaji_max: float,
+        langsung_buka: bool = False,
     ) -> Lowongan:
         from models.lowongan import Lowongan
+
+        if langsung_buka:
+            self._validasi_perusahaan_disetujui()
 
         lowongan = Lowongan(
             id_lowongan=0,
@@ -65,6 +76,8 @@ class HRD(Pengguna):
             gaji_min=gaji_min,
             gaji_max=gaji_max,
         )
+        if langsung_buka:
+            lowongan.buka()
         self.__perusahaan.tambah_lowongan(lowongan)
         return lowongan
 
@@ -83,10 +96,15 @@ class HRD(Pengguna):
 
     def buka_lowongan(self, lowongan: Lowongan) -> None:
         self._validasi_perusahaan(lowongan.perusahaan)
+        self._validasi_perusahaan_disetujui()
+        if lowongan.status == StatusLowongan.TERBUKA:
+            raise ValueError("Lowongan sudah berstatus TERBUKA.")
         lowongan.buka()
 
     def tutup_lowongan(self, lowongan: Lowongan) -> None:
         self._validasi_perusahaan(lowongan.perusahaan)
+        if lowongan.status == StatusLowongan.DITUTUP:
+            raise ValueError("Lowongan sudah berstatus DITUTUP.")
         lowongan.tutup()
 
     def review_lamaran(self, lamaran: Lamaran) -> dict:
@@ -95,8 +113,11 @@ class HRD(Pengguna):
             "id_lamaran": lamaran.id_lamaran,
             "pelamar": lamaran.pelamar.nama,
             "email_pelamar": lamaran.pelamar.email,
+            "nomor_telepon": lamaran.pelamar.nomor_telepon,
+            "alamat": lamaran.pelamar.alamat,
             "cv_path": lamaran.pelamar.cv_path,
             "posisi": lamaran.lowongan.posisi,
+            "tanggal_lamaran": lamaran.tanggal_lamaran,
             "status": lamaran.status.value,
             "catatan_hrd": lamaran.catatan_hrd,
         }
@@ -112,7 +133,12 @@ class HRD(Pengguna):
 
     def tampilkan_dashboard(self) -> None:
         print(f"\n=== DASHBOARD HRD ({self.nama} - {self.__jabatan}) ===")
-        print(f"Perusahaan: {self.__perusahaan.nama}")
-        print("1. Kelola Lowongan")
-        print("2. Review & Putuskan Lamaran")
+        print(
+            f"Perusahaan: {self.__perusahaan.nama} "
+            f"[{self.__perusahaan.status_verifikasi.value}]"
+        )
+        print("1. Buat Lowongan Baru")
+        print("2. Kelola Lowongan Perusahaan (Lihat / Ubah / Buka / Tutup)")
+        print("3. Review & Putuskan Lamaran Masuk")
+        print("4. Ubah Profil & Password Akun")
         print("0. Logout")

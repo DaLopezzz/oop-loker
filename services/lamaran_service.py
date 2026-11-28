@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional
 
 import mysql.connector
 
@@ -47,6 +47,26 @@ class LamaranService:
             return self.__lamaran_dao.find_by_user(id_user)
         except mysql.connector.Error:
             return []
+
+    def daftar_lamaran_perusahaan(self, hrd: HRD) -> list[Lamaran]:
+        try:
+            return self.__lamaran_dao.find_by_perusahaan(hrd.perusahaan.id_perusahaan)
+        except mysql.connector.Error:
+            return []
+
+    def review_lamaran(
+        self, hrd: HRD, id_lamaran: int
+    ) -> tuple[bool, str, Optional[dict]]:
+        try:
+            lamaran = self.__lamaran_dao.find_by_id(id_lamaran)
+            if lamaran is None:
+                return False, "Lamaran tidak ditemukan.", None
+            detail = hrd.review_lamaran(lamaran)
+            return True, "Detail lamaran berhasil dimuat.", detail
+        except ValueError as exc:
+            return False, str(exc), None
+        except mysql.connector.Error as exc:
+            return False, f"Gagal membaca data lamaran dari database: {exc}", None
 
     def proses_keputusan(
         self, hrd: HRD, id_lamaran: int, status_baru: StatusLamaran, catatan: str

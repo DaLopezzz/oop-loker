@@ -90,6 +90,19 @@ class LowonganDAOImpl(LowonganDAO):
             cursor.close()
             conn.close()
 
+    def find_by_perusahaan(self, id_perusahaan: int) -> list[Lowongan]:
+        conn = self.__get_connection()
+        cursor = conn.cursor(dictionary=True)
+        try:
+            cursor.execute(
+                f"{self._SELECT_BASE} WHERE l.id_perusahaan = %s ORDER BY l.id_lowongan DESC",
+                (id_perusahaan,),
+            )
+            return [self._map_row(row) for row in cursor.fetchall()]
+        finally:
+            cursor.close()
+            conn.close()
+
     def insert(self, lowongan: Lowongan) -> Lowongan:
         conn = self.__get_connection()
         cursor = conn.cursor()
@@ -117,6 +130,36 @@ class LowonganDAOImpl(LowonganDAO):
             if cursor.lastrowid:
                 lowongan._tetapkan_id(int(cursor.lastrowid))
             return lowongan
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            cursor.close()
+            conn.close()
+
+    def update(self, lowongan: Lowongan) -> bool:
+        conn = self.__get_connection()
+        cursor = conn.cursor()
+        try:
+            cursor.execute(
+                "UPDATE lowongan SET "
+                "posisi = %s, deskripsi = %s, persyaratan = %s, lokasi = %s, "
+                "gaji_min = %s, gaji_max = %s, STATUS = %s, tanggal_tutup = %s "
+                "WHERE id_lowongan = %s",
+                (
+                    lowongan.posisi,
+                    lowongan.deskripsi,
+                    lowongan.persyaratan,
+                    lowongan.lokasi,
+                    lowongan.gaji_min,
+                    lowongan.gaji_max,
+                    lowongan.status.value,
+                    lowongan.tanggal_tutup,
+                    lowongan.id_lowongan,
+                ),
+            )
+            conn.commit()
+            return cursor.rowcount > 0
         except Exception:
             conn.rollback()
             raise

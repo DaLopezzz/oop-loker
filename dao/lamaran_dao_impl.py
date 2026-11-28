@@ -99,6 +99,19 @@ class LamaranDAOImpl(LamaranDAO):
             cursor.close()
             conn.close()
 
+    def find_by_perusahaan(self, id_perusahaan: int) -> list[Lamaran]:
+        conn = self.__get_connection()
+        cursor = conn.cursor(dictionary=True)
+        try:
+            cursor.execute(
+                f"{self._SELECT_BASE} WHERE l.id_perusahaan = %s ORDER BY lm.id_lamaran DESC",
+                (id_perusahaan,),
+            )
+            return [self._map_row(row) for row in cursor.fetchall()]
+        finally:
+            cursor.close()
+            conn.close()
+
     def cek_sudah_melamar(self, id_user: int, id_lowongan: int) -> bool:
         conn = self.__get_connection()
         cursor = conn.cursor()

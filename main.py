@@ -6,7 +6,8 @@ from dao.pengguna_dao_impl import PenggunaDAOImpl
 from dao.perusahaan_dao_impl import PerusahaanDAOImpl
 from models.admin_perusahaan import AdminPerusahaan
 from models.admin_sistem import AdminSistem
-from models.enums import StatusVerifikasi
+from models.enums import StatusLamaran, StatusVerifikasi
+from models.hrd import HRD
 from models.pengguna import Pengguna
 from models.user import User
 from services.auth_service import AuthService
@@ -19,6 +20,17 @@ from util.session import Session
 def _input_int(prompt: str) -> int | None:
     try:
         return int(input(prompt).strip())
+    except ValueError:
+        print("Input harus berupa angka.")
+        return None
+
+
+def _input_float(prompt: str, default: float | None = None) -> float | None:
+    raw = input(prompt).strip()
+    if not raw and default is not None:
+        return default
+    try:
+        return float(raw)
     except ValueError:
         print("Input harus berupa angka.")
         return None
@@ -365,6 +377,177 @@ def _jalankan_dashboard_user(
             print("Pilihan tidak valid.")
 
 
+def _jalankan_dashboard_hrd(
+    hrd: HRD,
+    lowongan_service: LowonganService,
+    lamaran_service: LamaranService,
+    auth_service: AuthService,
+    pengguna_dao: PenggunaDAOImpl,
+) -> None:
+    while True:
+        hrd.tampilkan_dashboard()
+        pilihan = input("Pilih menu: ").strip()
+
+        if pilihan == "1":
+            print("\n--- Buat Lowongan Baru ---")
+            posisi = input("Posisi pekerjaan: ").strip()
+            deskripsi = input("Deskripsi pekerjaan: ").strip()
+            persyaratan = input("Persyaratan: ").strip()
+            lokasi = input("Lokasi: ").strip()
+            gaji_min = _input_float("Gaji minimal (Rp): ")
+            if gaji_min is None:
+                continue
+            gaji_max = _input_float("Gaji maksimal (Rp): ")
+            if gaji_max is None:
+                continue
+            publikasi = (
+                input("Langsung buka lowongan (TERBUKA)? (y/n) [y]: ").strip().lower()
+            )
+            langsung_buka = publikasi != "n"
+            _, pesan, _ = lowongan_service.buat_lowongan(
+                hrd=hrd,
+                posisi=posisi,
+                deskripsi=deskripsi,
+                persyaratan=persyaratan,
+                lokasi=lokasi,
+                gaji_min=gaji_min,
+                gaji_max=gaji_max,
+                langsung_buka=langsung_buka,
+            )
+            print(pesan)
+
+        elif pilihan == "2":
+            daftar_loker = lowongan_service.daftar_lowongan_perusahaan(hrd)
+            if not daftar_loker:
+                print("Belum ada lowongan pada perusahaan ini.")
+                continue
+            print(f"\n--- Daftar Lowongan {hrd.perusahaan.nama} ---")
+            loker_map = {l.id_lowongan: l for l in daftar_loker}
+            for l in daftar_loker:
+                tutup_info = (
+                    f" | Ditutup: {l.tanggal_tutup}" if l.tanggal_tutup else ""
+                )
+                print(
+                    f"[{l.id_lowongan}] {l.posisi} | {l.lokasi} | "
+                    f"Rp{l.gaji_min:,.0f} - Rp{l.gaji_max:,.0f} | "
+                    f"Status: {l.status.value}{tutup_info}"
+                )
+            print(
+                "Aksi: 1. Ubah Detail | 2. Buka Lowongan | 3. Tutup Lowongan | 0. Kembali"
+            )
+            aksi = input("Pilih aksi: ").strip()
+            if aksi == "1":
+                id_loker = _input_int("Masukkan ID Lowongan yang akan diubah: ")
+                if id_loker is None:
+                    continue
+                target = loker_map.get(id_loker)
+                if target is None:
+                    print("ID Lowongan tidak ditemukan pada perusahaan ini.")
+                    continue
+                posisi = input(f"Posisi [{target.posisi}]: ").strip() or target.posisi
+                deskripsi = (
+                    input(f"Deskripsi [{target.deskripsi}]: ").strip()
+                    or target.deskripsi
+                )
+                persyaratan = (
+                    input(f"Persyaratan [{target.persyaratan}]: ").strip()
+                    or target.persyaratan
+                )
+                lokasi = input(f"Lokasi [{target.lokasi}]: ").strip() or target.lokasi
+                gaji_min = _input_float(
+                    f"Gaji minimal [{target.gaji_min:.0f}]: ", default=target.gaji_min
+                )
+                if gaji_min is None:
+                    continue
+                gaji_max = _input_float(
+                    f"Gaji maksimal [{target.gaji_max:.0f}]: ", default=target.gaji_max
+                )
+                if gaji_max is None:
+                    continue
+                _, pesan = lowongan_service.ubah_lowongan(
+                    hrd,
+                    id_loker,
+                    posisi,
+                    deskripsi,
+                    persyaratan,
+                    lokasi,
+                    gaji_min,
+                    gaji_max,
+                )
+                print(pesan)
+            elif aksi == "2":
+                id_loker = _input_int("Masukkan ID Lowongan yang akan dibuka: ")
+                if id_loker is not None:
+                    _, pesan = lowongan_service.buka_lowongan(hrd, id_loker)
+                    print(pesan)
+            elif aksi == "3":
+                id_loker = _input_int("Masukkan ID Lowongan yang akan ditutup: ")
+                if id_loker is not None:
+                    _, pesan = lowongan_service.tutup_lowongan(hrd, id_loker)
+                    print(pesan)
+
+        elif pilihan == "3":
+            daftar_lamaran = lamaran_service.daftar_lamaran_perusahaan(hrd)
+            if not daftar_lamaran:
+                print("Belum ada lamaran masuk untuk perusahaan ini.")
+                continue
+            print(f"\n--- Daftar Lamaran Masuk ({hrd.perusahaan.nama}) ---")
+            for lm in daftar_lamaran:
+                print(
+                    f"[{lm.id_lamaran}] {lm.lowongan.posisi} | Pelamar: {lm.pelamar.nama} "
+                    f"({lm.pelamar.email}) | Status: {lm.status.value}"
+                )
+            id_lm = _input_int("Masukkan ID Lamaran untuk ditinjau (0 batal): ")
+            if not id_lm:
+                continue
+            ok, pesan, detail = lamaran_service.review_lamaran(hrd, id_lm)
+            if not ok or detail is None:
+                print(pesan)
+                continue
+            print("\n--- Detail Lamaran & Berkas Pelamar ---")
+            print(f"ID Lamaran      : {detail['id_lamaran']}")
+            print(f"Posisi          : {detail['posisi']}")
+            print(f"Nama Pelamar    : {detail['pelamar']}")
+            print(f"Email Pelamar   : {detail['email_pelamar']}")
+            print(f"Nomor Telepon   : {detail['nomor_telepon'] or '-'}")
+            print(f"Alamat          : {detail['alamat'] or '-'}")
+            print(f"Berkas CV       : {detail['cv_path'] or '-'}")
+            print(f"Tanggal Lamar   : {detail['tanggal_lamaran']}")
+            print(f"Status          : {detail['status']}")
+            print(f"Catatan HRD     : {detail['catatan_hrd'] or '-'}")
+
+            if detail["status"] != StatusLamaran.MENUNGGU_REVIEW.value:
+                print(
+                    "Status akhir lamaran sudah final dan dikunci (tidak dapat diubah kembali)."
+                )
+                continue
+
+            print("\nTetapkan Keputusan Akhir: 1. DITERIMA | 2. DITOLAK | 0. Kembali")
+            keputusan = input("Pilih keputusan (1/2/0): ").strip()
+            if keputusan == "1":
+                catatan = input("Catatan evaluasi HRD: ").strip()
+                _, pesan_k = lamaran_service.proses_keputusan(
+                    hrd, id_lm, StatusLamaran.DITERIMA, catatan
+                )
+                print(pesan_k)
+            elif keputusan == "2":
+                catatan = input("Catatan / alasan penolakan HRD: ").strip()
+                _, pesan_k = lamaran_service.proses_keputusan(
+                    hrd, id_lm, StatusLamaran.DITOLAK, catatan
+                )
+                print(pesan_k)
+
+        elif pilihan == "4":
+            _menu_ubah_akun_pribadi(hrd, auth_service, pengguna_dao)
+
+        elif pilihan == "0":
+            auth_service.logout()
+            print("Logout berhasil.")
+            break
+        else:
+            print("Pilihan tidak valid.")
+
+
 def main() -> None:
     pengguna_dao = PenggunaDAOImpl()
     perusahaan_dao = PerusahaanDAOImpl()
@@ -422,6 +605,14 @@ def main() -> None:
         elif isinstance(pengguna, AdminPerusahaan):
             _jalankan_dashboard_admin_perusahaan(
                 pengguna, verifikasi_service, auth_service, pengguna_dao
+            )
+        elif isinstance(pengguna, HRD):
+            _jalankan_dashboard_hrd(
+                pengguna,
+                lowongan_service,
+                lamaran_service,
+                auth_service,
+                pengguna_dao,
             )
         elif isinstance(pengguna, User):
             _jalankan_dashboard_user(
