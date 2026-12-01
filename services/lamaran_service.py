@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Optional
 import mysql.connector
 
 from models.enums import StatusLowongan
+from util.report_generator import ReportGenerator
 
 if TYPE_CHECKING:
     from dao.lamaran_dao import LamaranDAO
@@ -48,6 +49,19 @@ class LamaranService:
         except mysql.connector.Error:
             return []
 
+    def detail_lamaran_user(
+        self, user: User, id_lamaran: int
+    ) -> tuple[bool, str, Optional[Lamaran]]:
+        try:
+            lamaran = self.__lamaran_dao.find_by_id(id_lamaran)
+            if lamaran is None:
+                return False, "Lamaran tidak ditemukan.", None
+            if lamaran.pelamar.id_pengguna != user.id_pengguna:
+                return False, "Akses ditolak: lamaran ini bukan milik Anda.", None
+            return True, "Detail lamaran berhasil dimuat.", lamaran
+        except mysql.connector.Error as exc:
+            return False, f"Gagal membaca data lamaran dari database: {exc}", None
+
     def daftar_lamaran_perusahaan(self, hrd: HRD) -> list[Lamaran]:
         try:
             return self.__lamaran_dao.find_by_perusahaan(hrd.perusahaan.id_perusahaan)
@@ -69,16 +83,30 @@ class LamaranService:
             return False, f"Gagal membaca data lamaran dari database: {exc}", None
 
     def proses_keputusan(
-        self, hrd: HRD, id_lamaran: int, status_baru: StatusLamaran, catatan: str
+        self,
+        hrd: HRD,
+        id_lamaran: int,
+        status_baru: StatusLamaran,
+        catatan: str,
+        report_dir: str = "report",
     ) -> tuple[bool, str]:
         try:
             lamaran = self.__lamaran_dao.find_by_id(id_lamaran)
             if lamaran is None:
                 return False, "Lamaran tidak ditemukan."
             hrd.putuskan_status(lamaran, status_baru, catatan)
+            report_path = ReportGenerator.buat_laporan_keputusan(
+                lamaran, hrd, base_dir=report_dir
+            )
+            lamaran.report_path = report_path
             self.__lamaran_dao.update_status(lamaran)
-            return True, "Keputusan lamaran berhasil disimpan."
+            return (
+                True,
+                f"Keputusan lamaran berhasil disimpan & laporan PDF dibuat: {report_path}",
+            )
         except ValueError as exc:
             return False, str(exc)
+        except OSError as exc:
+            return False, f"Gagal membuat file laporan PDF: {exc}"
         except mysql.connector.Error as exc:
             return False, f"Gagal memperbarui status lamaran di database: {exc}"

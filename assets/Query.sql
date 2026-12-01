@@ -65,7 +65,7 @@ CREATE TABLE lamaran (
 	id_lowongan INT NOT NULL,
 	tanggal_lamaran DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	STATUS ENUM ( 'MENUNGGU_REVIEW', 'DITERIMA', 'DITOLAK' ) NOT NULL DEFAULT 'MENUNGGU_REVIEW',
-	catatan_hrd TEXT NULL,
+	report_path varchar(255) null,
 	CONSTRAINT fk_lamaran_pelamar FOREIGN KEY ( id_pelamar ) REFERENCES pengguna ( id_pengguna ),
 	CONSTRAINT fk_lamaran_lowongan FOREIGN KEY ( id_lowongan ) REFERENCES lowongan ( id_lowongan ),
 	CONSTRAINT uq_lamaran_user_lowongan UNIQUE ( id_pelamar, id_lowongan ) 

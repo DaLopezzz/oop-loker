@@ -15,7 +15,7 @@ class LamaranDAOImpl(LamaranDAO):
 
     _SELECT_BASE = (
         "SELECT "
-        "lm.id_lamaran, lm.tanggal_lamaran, lm.STATUS AS status, lm.catatan_hrd, "
+        "lm.id_lamaran, lm.tanggal_lamaran, lm.STATUS AS status, lm.report_path, "
         "u.id_pengguna AS u_id, u.nama AS u_nama, u.email AS u_email, "
         "u.password_hash AS u_hash, u.nomor_telepon AS u_telp, "
         "u.alamat AS u_alamat, u.cv_path AS u_cv, u.status_aktif AS u_aktif, "
@@ -59,7 +59,7 @@ class LamaranDAOImpl(LamaranDAO):
             lowongan=lowongan,
             tanggal_lamaran=row["tanggal_lamaran"],
             status=StatusLamaran(row["status"]),
-            catatan_hrd=row.get("catatan_hrd") or "",
+            report_path=row.get("report_path") or "",
         )
 
     def find_by_id(self, id_lamaran: int) -> Optional[Lamaran]:
@@ -131,14 +131,14 @@ class LamaranDAOImpl(LamaranDAO):
         cursor = conn.cursor()
         try:
             cursor.execute(
-                "INSERT INTO lamaran (id_pelamar, id_lowongan, tanggal_lamaran, STATUS, catatan_hrd) "
+                "INSERT INTO lamaran (id_pelamar, id_lowongan, tanggal_lamaran, STATUS, report_path) "
                 "VALUES (%s, %s, %s, %s, %s)",
                 (
                     lamaran.pelamar.id_pengguna,
                     lamaran.lowongan.id_lowongan,
                     lamaran.tanggal_lamaran,
                     lamaran.status.value,
-                    lamaran.catatan_hrd or None,
+                    lamaran.report_path or None,
                 ),
             )
             conn.commit()
@@ -157,10 +157,10 @@ class LamaranDAOImpl(LamaranDAO):
         cursor = conn.cursor()
         try:
             cursor.execute(
-                "UPDATE lamaran SET STATUS = %s, catatan_hrd = %s WHERE id_lamaran = %s",
+                "UPDATE lamaran SET STATUS = %s, report_path = %s WHERE id_lamaran = %s",
                 (
                     lamaran.status.value,
-                    lamaran.catatan_hrd or None,
+                    lamaran.report_path or None,
                     lamaran.id_lamaran,
                 ),
             )

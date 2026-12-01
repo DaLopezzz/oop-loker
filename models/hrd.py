@@ -120,6 +120,7 @@ class HRD(Pengguna):
             "tanggal_lamaran": lamaran.tanggal_lamaran,
             "status": lamaran.status.value,
             "catatan_hrd": lamaran.catatan_hrd,
+            "report_path": lamaran.report_path,
         }
 
     def putuskan_status(

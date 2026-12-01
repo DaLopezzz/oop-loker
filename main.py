@@ -61,14 +61,14 @@ def _pilih_file_cv() -> str:
         return input("Masukkan path lengkap file CV (.pdf/.doc/.docx): ").strip()
 
 
-def _buka_file_cv(cv_path: str) -> tuple[bool, str]:
-    path = (cv_path or "").strip()
+def _buka_file_lokal(file_path: str, label: str = "File") -> tuple[bool, str]:
+    path = (file_path or "").strip()
     if not path:
-        return False, "Pelamar belum mengunggah file CV."
+        return False, f"{label} belum tersedia."
 
     abs_path = os.path.abspath(path)
     if not os.path.isfile(abs_path):
-        return False, f"File CV tidak ditemukan di lokasi: {abs_path}"
+        return False, f"{label} tidak ditemukan di lokasi: {abs_path}"
 
     try:
         if os.name == "nt":
@@ -77,9 +77,15 @@ def _buka_file_cv(cv_path: str) -> tuple[bool, str]:
             subprocess.Popen(["open", abs_path])
         else:
             subprocess.Popen(["xdg-open", abs_path])
-        return True, f"Membuka file CV: {abs_path}"
+        return True, f"Membuka {label}: {abs_path}"
     except OSError as exc:
-        return False, f"Gagal membuka file CV: {exc}"
+        return False, f"Gagal membuka {label}: {exc}"
+
+
+def _buka_file_cv(cv_path: str) -> tuple[bool, str]:
+    if not (cv_path or "").strip():
+        return False, "Pelamar belum mengunggah file CV."
+    return _buka_file_lokal(cv_path, "file CV")
 
 
 def _menu_ubah_akun_pribadi(
@@ -376,12 +382,50 @@ def _jalankan_dashboard_user(
                 print("Anda belum memiliki riwayat lamaran.")
                 continue
             for lm in daftar:
-                catatan = lm.catatan_hrd or "-"
+                info_pdf = " | [Laporan PDF Tersedia]" if lm.report_path else ""
                 print(
                     f"[{lm.id_lamaran}] {lm.lowongan.posisi} - "
-                    f"{lm.lowongan.perusahaan.nama} | Status: {lm.status.value} | "
-                    f"Catatan HRD: {catatan}"
+                    f"{lm.lowongan.perusahaan.nama} | Status: {lm.status.value}{info_pdf}"
                 )
+            id_lm = _input_int(
+                "Masukkan ID Lamaran untuk melihat detail & laporan (0 kembali): "
+            )
+            if not id_lm:
+                continue
+            ok_det, pesan_det, lm_det = lamaran_service.detail_lamaran_user(user, id_lm)
+            if not ok_det or lm_det is None:
+                print(pesan_det)
+                continue
+            loker = lm_det.lowongan
+            pt = loker.perusahaan
+            print("\n--- Detail Lamaran Pekerjaan ---")
+            print(f"ID Lamaran      : {lm_det.id_lamaran}")
+            print(f"Perusahaan      : {pt.nama}")
+            print(f"Alamat          : {pt.alamat}")
+            print(f"Posisi          : {loker.posisi}")
+            print(f"Lokasi          : {loker.lokasi}")
+            print(f"Rentang Gaji    : Rp{loker.gaji_min:,.0f} - Rp{loker.gaji_max:,.0f}")
+            print(f"HRD Penanggung  : {loker.dibuat_oleh.nama} ({loker.dibuat_oleh.jabatan})")
+            print(f"Tanggal Lamar   : {lm_det.tanggal_lamaran}")
+            print(f"Status          : {lm_det.status.value}")
+            print(
+                f"Catatan / Alasan: "
+                f"{lm_det.catatan_hrd or ('Lihat pada Laporan PDF' if lm_det.report_path else '-')}"
+            )
+            print(
+                f"Laporan PDF     : {lm_det.report_path or 'Belum tersedia (menunggu tinjauan HRD)'}"
+            )
+            if lm_det.report_path:
+                if (
+                    input("Buka file PDF Surat Keputusan sekarang? (y/n): ")
+                    .strip()
+                    .lower()
+                    == "y"
+                ):
+                    _, pesan_pdf = _buka_file_lokal(
+                        lm_det.report_path, "Laporan Keputusan PDF"
+                    )
+                    print(pesan_pdf)
 
         elif pilihan == "5":
             print("\n--- Ajukan Pendaftaran Perusahaan ---")
@@ -539,7 +583,7 @@ def _jalankan_dashboard_hrd(
             print(f"Berkas CV       : {detail['cv_path'] or '-'}")
             print(f"Tanggal Lamar   : {detail['tanggal_lamaran']}")
             print(f"Status          : {detail['status']}")
-            print(f"Catatan HRD     : {detail['catatan_hrd'] or '-'}")
+            print(f"Laporan PDF     : {detail.get('report_path') or '-'}")
 
             if detail["cv_path"]:
                 if input("Buka file CV pelamar? (y/n): ").strip().lower() == "y":
@@ -550,6 +594,15 @@ def _jalankan_dashboard_hrd(
                 print(
                     "Status akhir lamaran sudah final dan dikunci (tidak dapat diubah kembali)."
                 )
+                if detail.get("report_path"):
+                    if (
+                        input("Buka file PDF Surat Keputusan? (y/n): ").strip().lower()
+                        == "y"
+                    ):
+                        _, pesan_pdf = _buka_file_lokal(
+                            detail["report_path"], "Laporan Keputusan PDF"
+                        )
+                        print(pesan_pdf)
                 continue
 
             print("\nTetapkan Keputusan Akhir: 1. DITERIMA | 2. DITOLAK | 0. Kembali")

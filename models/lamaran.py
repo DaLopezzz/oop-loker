@@ -19,6 +19,7 @@ class Lamaran:
         tanggal_lamaran: Optional[datetime] = None,
         status: StatusLamaran = StatusLamaran.MENUNGGU_REVIEW,
         catatan_hrd: str = "",
+        report_path: str = "",
     ) -> None:
         self.__id_lamaran: int = id_lamaran
         self.__pelamar: User = pelamar
@@ -26,6 +27,7 @@ class Lamaran:
         self.__tanggal_lamaran: datetime = tanggal_lamaran or datetime.now()
         self.__status: StatusLamaran = status
         self.__catatan_hrd: str = catatan_hrd
+        self.__report_path: str = report_path.strip()
 
     @property
     def id_lamaran(self) -> int:
@@ -54,6 +56,17 @@ class Lamaran:
     @property
     def catatan_hrd(self) -> str:
         return self.__catatan_hrd
+
+    @property
+    def report_path(self) -> str:
+        return self.__report_path
+
+    @report_path.setter
+    def report_path(self, nilai: str) -> None:
+        path = nilai.strip()
+        if path and not path.lower().endswith(".pdf"):
+            raise ValueError("Format laporan keputusan harus berupa file .pdf.")
+        self.__report_path = path
 
     def ubah_status(self, status: StatusLamaran, catatan: str) -> None:
         if self.__status != StatusLamaran.MENUNGGU_REVIEW:
