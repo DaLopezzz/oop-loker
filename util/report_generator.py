@@ -6,6 +6,8 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 from xml.sax.saxutils import escape
 
+from reportlab.graphics.barcode import qr
+from reportlab.graphics.shapes import Drawing
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4
@@ -29,6 +31,12 @@ if TYPE_CHECKING:
 
 class ReportGenerator:
     """Generator otomatis Surat Keputusan Hasil Seleksi Lamaran Kerja (PDF)."""
+
+    QR_TARGET_URL = (
+        "https://upload.wikimedia.org/wikipedia/commons/4/4e/"
+        "Macaca_nigra_self-portrait_large.jpg"
+        "?utm_source=id.wikipedia.org&utm_campaign=index&utm_content=original"
+    )
 
     _BULAN_ID = (
         "",
@@ -453,12 +461,47 @@ class ReportGenerator:
                 style_body,
             )
         )
-        story.append(Spacer(1, 20))
+        story.append(Spacer(1, 16))
+
+        qr_size = 26 * mm
+        qr_widget = qr.QrCodeWidget(cls.QR_TARGET_URL)
+        bounds = qr_widget.getBounds()
+        qr_w = bounds[2] - bounds[0]
+        qr_h = bounds[3] - bounds[1]
+        qr_drawing = Drawing(
+            qr_size,
+            qr_size,
+            transform=[qr_size / qr_w, 0, 0, qr_size / qr_h, 0, 0],
+        )
+        qr_drawing.add(qr_widget)
+
+        qr_block = Table(
+            [
+                [qr_drawing],
+                [
+                    Paragraph(
+                        "<font size='8' color='#475569'>Pindai QR untuk verifikasi</font>",
+                        style_sub,
+                    )
+                ],
+            ],
+            colWidths=[42 * mm],
+        )
+        qr_block.setStyle(
+            TableStyle(
+                [
+                    ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                    ("TOPPADDING", (0, 0), (-1, -1), 0),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+                ]
+            )
+        )
 
         sig_table = Table(
             [
                 [
-                    "",
+                    qr_block,
                     Paragraph(
                         f"Hormat kami,<br/><b>{e_perusahaan}</b><br/><br/><br/><br/>"
                         f"<u><b>{e_hrd}</b></u><br/>"
@@ -468,6 +511,15 @@ class ReportGenerator:
                 ]
             ],
             colWidths=[92 * mm, 78 * mm],
+        )
+        sig_table.setStyle(
+            TableStyle(
+                [
+                    ("VALIGN", (0, 0), (-1, -1), "BOTTOM"),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                ]
+            )
         )
         story.append(sig_table)
 
