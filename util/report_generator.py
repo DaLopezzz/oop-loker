@@ -104,8 +104,10 @@ class ReportGenerator:
         hrd: HRD,
         base_dir: str = "report",
     ) -> str:
-        """Membuat PDF keputusan lamaran di folder `report/` dan mengembalikan path relatifnya."""
-        os.makedirs(base_dir, exist_ok=True)
+        """Membuat PDF keputusan lamaran di folder `report/{user.email}/` dan mengembalikan path relatifnya."""
+        safe_email = re.sub(r'[\\/:*?"<>|]+', "_", lamaran.pelamar.email.strip())
+        target_dir = os.path.join(base_dir, safe_email)
+        os.makedirs(target_dir, exist_ok=True)
 
         sekarang = datetime.now()
         safe_nama = (
@@ -113,7 +115,8 @@ class ReportGenerator:
             or "pelamar"
         )
         status_slug = lamaran.status.value.lower()
-        target_path = f"{base_dir}/laporan_lamaran_{lamaran.id_lamaran}_{safe_nama}_{status_slug}.pdf"
+        nama_file = f"laporan_lamaran_{lamaran.id_lamaran}_{safe_nama}_{status_slug}.pdf"
+        target_path = f"{base_dir}/{safe_email}/{nama_file}"
 
         perusahaan = lamaran.lowongan.perusahaan
         is_approved = lamaran.status == StatusLamaran.DITERIMA

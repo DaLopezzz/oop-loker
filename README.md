@@ -55,19 +55,12 @@ python3 main.py
 ## 📑 Table of Contents
 
 1. [Cara Menjalankan Project](#-cara-menjalankan-project)
-2. [Latar Belakang](#-latar-belakang)
-3. [Arsitektur Program](#-arsitektur-program)
-4. [Use Case Diagram](#-use-case-diagram)
-5. [Class Diagram](#-class-diagram)
-6. [Sequence Diagram](#-sequence-diagram)
-7. [Activity Diagram](#-activity-diagram)
-8. [Implementasi 4 Pilar OOP](#-implementasi-4-pilar-oop)
-
----
-
-## 🎯 Latar Belakang
-
-Proses pencarian kerja dan rekrutmen sering kali terhambat karena informasi lowongan, berkas pelamar, serta proses seleksi masih tersebar dan sulit dipantau secara terstruktur. **GET A JOB** dibangun sebagai sistem portal lowongan kerja berbasis *Object-Oriented Programming* (OOP) yang memisahkan hak akses dan alur kerja secara jelas untuk empat aktor utama (**User / Pencari Kerja**, **Admin Perusahaan**, **HRD**, dan **Admin Sistem**) agar proses publikasi lowongan, pendaftaran perusahaan, hingga seleksi pelamar berjalan rapi, tervalidasi, dan mudah dikembangkan.
+2. [Arsitektur Program](#-arsitektur-program)
+3. [Use Case Diagram](#-use-case-diagram)
+4. [Class Diagram](#-class-diagram)
+5. [Sequence Diagram](#-sequence-diagram)
+6. [Activity Diagram](#-activity-diagram)
+7. [Implementasi 4 Pilar OOP](#-implementasi-4-pilar-oop)
 
 ---
 

@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 from models.enums import StatusLowongan, StatusVerifikasi
 from models.pengguna import Pengguna
+from util.cli_theme import CLITheme
 from util.validator import Validator
 
 if TYPE_CHECKING:
@@ -133,13 +134,17 @@ class HRD(Pengguna):
         return "HRD"
 
     def tampilkan_dashboard(self) -> None:
-        print(f"\n=== DASHBOARD HRD ({self.nama} - {self.__jabatan}) ===")
-        print(
-            f"Perusahaan: {self.__perusahaan.nama} "
-            f"[{self.__perusahaan.status_verifikasi.value}]"
+        CLITheme.banner(
+            "DASHBOARD HRD",
+            [
+                f"Akun       : {self.nama} ({self.email})",
+                f"Role       : HRD — {self.__jabatan}",
+                f"Perusahaan : {self.__perusahaan.nama} [{self.__perusahaan.status_verifikasi.value}]",
+            ],
+            role=self.get_role(),
         )
-        print("1. Buat Lowongan Baru")
-        print("2. Kelola Lowongan Perusahaan (Lihat / Ubah / Buka / Tutup)")
-        print("3. Review & Putuskan Lamaran Masuk")
-        print("4. Ubah Profil & Password Akun")
-        print("0. Logout")
+        CLITheme.menu_opsi("1", "Buat Lowongan Baru", self.get_role())
+        CLITheme.menu_opsi("2", "Kelola Lowongan Perusahaan (Lihat / Ubah / Buka / Tutup)", self.get_role())
+        CLITheme.menu_opsi("3", "Review & Putuskan Lamaran Masuk", self.get_role())
+        CLITheme.menu_opsi("4", "Ubah Profil & Password Akun", self.get_role())
+        CLITheme.menu_opsi("0", "Logout", self.get_role())

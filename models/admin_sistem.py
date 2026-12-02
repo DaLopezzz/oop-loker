@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Optional
 
 from models.pengguna import Pengguna
+from util.cli_theme import CLITheme
 
 if TYPE_CHECKING:
     from models.enums import StatusVerifikasi
@@ -55,10 +56,17 @@ class AdminSistem(Pengguna):
         return "ADMIN_SISTEM"
 
     def tampilkan_dashboard(self) -> None:
-        print(f"\n=== DASHBOARD ADMIN SISTEM ({self.nama}) ===")
-        print("1. Verifikasi Pengajuan Perusahaan")
-        print("2. Kelola Akun Pengguna")
-        print("3. Kelola Status Perusahaan")
-        print("4. Pantau Lowongan Global")
-        print("5. Ubah Profil & Password Akun")
-        print("0. Logout")
+        CLITheme.banner(
+            "DASHBOARD ADMIN SISTEM",
+            [
+                f"Akun : {self.nama} ({self.email})",
+                "Role : ADMIN_SISTEM (Pengawas & Verifikator Global)",
+            ],
+            role=self.get_role(),
+        )
+        CLITheme.menu_opsi("1", "Verifikasi Pengajuan Perusahaan", self.get_role())
+        CLITheme.menu_opsi("2", "Kelola Akun Pengguna", self.get_role())
+        CLITheme.menu_opsi("3", "Kelola Status Perusahaan", self.get_role())
+        CLITheme.menu_opsi("4", "Pantau Lowongan Global", self.get_role())
+        CLITheme.menu_opsi("5", "Ubah Profil & Password Akun", self.get_role())
+        CLITheme.menu_opsi("0", "Logout", self.get_role())

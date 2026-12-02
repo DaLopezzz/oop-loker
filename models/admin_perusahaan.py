@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from models.pengguna import Pengguna
+from util.cli_theme import CLITheme
 
 if TYPE_CHECKING:
     from models.hrd import HRD
@@ -63,13 +64,17 @@ class AdminPerusahaan(Pengguna):
         return "ADMIN_PERUSAHAAN"
 
     def tampilkan_dashboard(self) -> None:
-        print(f"\n=== DASHBOARD ADMIN PERUSAHAAN ({self.nama}) ===")
-        print(
-            f"Perusahaan: {self.__perusahaan.nama} "
-            f"[{self.__perusahaan.status_verifikasi.value}]"
+        CLITheme.banner(
+            "DASHBOARD ADMIN PERUSAHAAN",
+            [
+                f"Akun       : {self.nama} ({self.email})",
+                "Role       : ADMIN_PERUSAHAAN",
+                f"Perusahaan : {self.__perusahaan.nama} [{self.__perusahaan.status_verifikasi.value}]",
+            ],
+            role=self.get_role(),
         )
-        print("1. Lihat & Kelola Profil Perusahaan")
-        print("2. Buat Akun HRD")
-        print("3. Kelola Akun HRD (Daftar / Ubah Jabatan / Nonaktifkan)")
-        print("4. Ubah Profil & Password Akun")
-        print("0. Logout")
+        CLITheme.menu_opsi("1", "Lihat & Kelola Profil Perusahaan", self.get_role())
+        CLITheme.menu_opsi("2", "Buat Akun HRD", self.get_role())
+        CLITheme.menu_opsi("3", "Kelola Akun HRD (Daftar / Ubah Jabatan / Nonaktifkan)", self.get_role())
+        CLITheme.menu_opsi("4", "Ubah Profil & Password Akun", self.get_role())
+        CLITheme.menu_opsi("0", "Logout", self.get_role())

@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 
 from models.enums import StatusLowongan
 from models.pengguna import Pengguna
+from util.cli_theme import CLITheme
 from util.validator import Validator
 
 if TYPE_CHECKING:
@@ -94,10 +95,19 @@ class User(Pengguna):
         return "USER"
 
     def tampilkan_dashboard(self) -> None:
-        print(f"\n=== DASHBOARD USER ({self.nama}) ===")
-        print("1. Cari & Filter Lowongan")
-        print("2. Kirim Lamaran Pekerjaan")
-        print("3. Kelola Profil & Unggah CV")
-        print("4. Pantau Status Lamaran")
-        print("5. Ajukan Pendaftaran Perusahaan")
-        print("0. Logout")
+        cv_info = "Sudah diunggah" if self.__cv_path else "Belum diunggah"
+        CLITheme.banner(
+            "DASHBOARD USER (PENCARI KERJA)",
+            [
+                f"Akun   : {self.nama} ({self.email})",
+                "Role   : USER (Pencari Kerja)",
+                f"Status : CV {cv_info}",
+            ],
+            role=self.get_role(),
+        )
+        CLITheme.menu_opsi("1", "Cari & Filter Lowongan", self.get_role())
+        CLITheme.menu_opsi("2", "Kirim Lamaran Pekerjaan", self.get_role())
+        CLITheme.menu_opsi("3", "Kelola Profil & Unggah CV", self.get_role())
+        CLITheme.menu_opsi("4", "Pantau Status Lamaran", self.get_role())
+        CLITheme.menu_opsi("5", "Ajukan Pendaftaran Perusahaan", self.get_role())
+        CLITheme.menu_opsi("0", "Logout", self.get_role())
