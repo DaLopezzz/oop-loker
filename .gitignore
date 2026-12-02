@@ -6,4 +6,5 @@ __pycache
 */__pycache__
 dokumen/
 report/*
+!report/.gitkeep
 test

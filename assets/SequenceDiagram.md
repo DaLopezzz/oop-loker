@@ -2,29 +2,28 @@
 
 ## Deskripsi & Prinsip Desain
 
-**Sequence Diagram** ini memodelkan interaksi dinamis antar-objek berdasarkan urutan waktu (*time sequence*) pada sistem **GET A JOB**. Seluruh alur disusun mengikuti arsitektur berlapis (*Layered Architecture*) dan pola *Data Access Object* (DAO) yang telah ditetapkan pada rancangan sistem:
+**Sequence Diagram** ini memodelkan interaksi dinamis antar-objek berdasarkan implementasi aktual pada `main.py`, `services/`, `models/`, `dao/`, dan `util/`:
 
-1. **Aktor (`User`, `HRD`, `AdminSistem`):** Pihak eksternal yang memicu interaksi dengan aplikasi.
-2. **Presentation Layer (`:MainApp`):** Titik masuk aplikasi (`main.py`) yang menerima input pengguna dan menampilkan hasil ke layar.
-3. **Service Layer (`:LamaranService`, `:VerifikasiService`):** Lapisan logika bisnis (`services/`) yang mengorkestrasi validasi aturan bisnis (BR-01 s.d. BR-17).
-4. **Domain Model Layer (`:Lamaran`, `:PengajuanPerusahaan`):** Entitas OOP (`models/`) yang menjaga enkapsulasi dan integritas perubahan status objek.
-5. **DAO Implementation Layer (`:*DAOImpl`):** Implementasi akses data (`dao/*_dao_impl.py`) yang menjalankan *query* SQL ke database.
-6. **Database (`:MySQL`):** Penyimpanan data relasional MySQL.
-
-> **Standar Notasi (Sub-CPMK 4):** Setiap skenario menggunakan *lifeline* berstandar UML, *activation bar* untuk menandai masa aktif eksekusi proses, penomoran pesan berurutan dari atas ke bawah, serta *combined fragment* **`alt`** untuk memodelkan percabangan kondisi berhasil dan gagal secara jelas dan mudah dibaca.
+1. **Aktor (`User`, `HRD`, `AdminSistem`):** Pihak eksternal yang berinteraksi melalui antarmuka CLI.
+2. **Presentation Layer (`:MainApp`):** Titik masuk aplikasi (`main.py`) yang menangani input CLI dan menampilkan hasil melalui `CLITheme`.
+3. **Service Layer (`:LamaranService`, `:VerifikasiService`):** Lapisan orkestrasi proses bisnis pada `services/`.
+4. **Domain Model Layer (`:User`, `:HRD`, `:AdminSistem`, `:Lamaran`, `:PengajuanPerusahaan`):** Entitas OOP (`models/`) yang menjaga enkapsulasi, validasi, dan transisi status.
+5. **Utility Layer (`:ReportGenerator`):** Utilitas `util/report_generator.py` untuk pembuatan Surat Keputusan PDF beserta QR Code.
+6. **DAO Implementation Layer (`:*DAOImpl`):** Implementasi akses data MySQL pada `dao/*_dao_impl.py`.
+7. **Database (`:MySQL`):** Penyimpanan relasional `get_a_job_db` sesuai skema [`assets/Query.sql`](Query.sql).
 
 ---
 
 ## Skenario 1: Pengajuan Lamaran Pekerjaan oleh User
 
 ### Alur Singkat
-1. **User** memilih lowongan yang diminati dan menekan menu pengiriman lamaran melalui `:MainApp`.
-2. `:MainApp` meneruskan permintaan ke `:LamaranService`.
-3. `:LamaranService` menjalankan 3 pemeriksaan berurutan sesuai aturan bisnis:
-   * Kelengkapan berkas CV pada profil `User` (**BR-11**).
-   * Status lowongan masih `TERBUKA` melalui `:LowonganDAOImpl` (**BR-10**).
-   * User belum pernah melamar pada lowongan yang sama melalui `:LamaranDAOImpl` (**BR-12**).
-4. Jika seluruh validasi terpenuhi (`[Validasi Berhasil]`), sistem membuat objek `Lamaran` dengan status awal `MENUNGGU_REVIEW` (**BR-13**) dan menyimpannya ke `:MySQL`. Jika salah satu syarat tidak terpenuhi (`[Validasi Gagal]`), sistem menolak pengajuan dan menampilkan pesan kegagalan.
+1. **User** memilih lowongan yang diminati dan memasukkan `id_lowongan` melalui `:MainApp` (dari menu *Cari & Filter Lowongan* maupun menu *Kirim Lamaran Pekerjaan*).
+2. `:MainApp` memanggil `LamaranService.ajukan_lamaran(user, id_lowongan)`.
+3. `:LamaranService` menjalankan tiga pemeriksaan secara berurutan:
+   * Memastikan `user.cv_path` tidak kosong (*early return* jika CV belum diunggah).
+   * Mengambil data lowongan melalui `LowonganDAOImpl.find_by_id(id_lowongan)` dan memastikan lowongan ada serta berstatus `TERBUKA`.
+   * Memeriksa apakah `user` sudah pernah melamar lowongan tersebut melalui `LamaranDAOImpl.cek_sudah_melamar(user.id_pengguna, id_lowongan)` (kolom `id_pelamar` dan `id_lowongan`).
+4. Jika seluruh validasi terpenuhi, `:LamaranService` memanggil `user.kirim_lamaran(lowongan)` untuk membuat objek `Lamaran` dengan status awal `MENUNGGU_REVIEW`, lalu menyimpannya ke `:MySQL` melalui `LamaranDAOImpl.insert(lamaran)`. Jika salah satu syarat gagal, proses dihentikan dan pesan error dikembalikan ke `:MainApp`.
 
 ### Kode PlantUML (Skenario 1)
 
@@ -48,49 +47,63 @@ participant ":MainApp" as ui
 participant ":LamaranService" as service
 participant ":LowonganDAOImpl" as lokerDao
 participant ":LamaranDAOImpl" as lamaranDao
+participant ":User" as userObj
 database ":MySQL" as db
 
-user -> ui : pilih_dan_lamar(id_lowongan)
+user -> ui : pilih/input id_lowongan
 activate ui
 
 ui -> service : ajukan_lamaran(user, id_lowongan)
 activate service
 
-service -> service : cek_cv_tersedia(user.cv_path)
-
-service -> lokerDao : find_by_id(id_lowongan)
-activate lokerDao
-lokerDao -> db : SELECT * FROM lowongan WHERE id = ?
-activate db
-db --> lokerDao : data_lowongan
-deactivate db
-lokerDao --> service : lowongan
-deactivate lokerDao
-
-service -> lamaranDao : cek_sudah_melamar(user.id_pengguna, id_lowongan)
-activate lamaranDao
-lamaranDao -> db : SELECT COUNT(*) FROM lamaran WHERE id_user = ? AND id_lowongan = ?
-activate db
-db --> lamaranDao : jumlah_riwayat
-deactivate db
-lamaranDao --> service : sudah_melamar (bool)
-deactivate lamaranDao
-
-alt Validasi Berhasil [CV Ada & Lowongan TERBUKA & Belum Pernah Melamar]
-    service -> service : buat_objek_lamaran(user, lowongan, status=MENUNGGU_REVIEW)
-    service -> lamaranDao : insert(lamaran)
-    activate lamaranDao
-    lamaranDao -> db : INSERT INTO lamaran (...) VALUES (...)
+alt CV Belum Diunggah [not user.cv_path]
+    service --> ui : (False, "CV wajib diunggah sebelum mengajukan lamaran.")
+    ui --> user : tampilkan_hasil(False, pesan)
+else CV Tersedia [user.cv_path != ""]
+    service -> lokerDao : find_by_id(id_lowongan)
+    activate lokerDao
+    lokerDao -> db : SELECT l.*, pt.*, h.* FROM lowongan l\nJOIN perusahaan pt ... JOIN pengguna h ...\nWHERE l.id_lowongan = %s LIMIT 1
     activate db
-    db --> lamaranDao : status_sukses
+    db --> lokerDao : row / None
     deactivate db
-    lamaranDao --> service : True
-    deactivate lamaranDao
-    service --> ui : hasil(True, "Lamaran terkirim (Menunggu Review)")
-    ui --> user : tampilkan_pesan_sukses()
-else Validasi Gagal [CV Kosong / Lowongan Ditutup / Sudah Melamar]
-    service --> ui : hasil(False, pesan_alasan_gagal)
-    ui --> user : tampilkan_pesan_error(pesan_alasan_gagal)
+    lokerDao --> service : Optional<Lowongan>
+    deactivate lokerDao
+
+    alt Lowongan Tidak Ada atau Tidak TERBUKA
+        service --> ui : (False, "Lowongan tidak ditemukan atau sudah ditutup.")
+        ui --> user : tampilkan_hasil(False, pesan)
+    else Lowongan Berstatus TERBUKA
+        service -> lamaranDao : cek_sudah_melamar(user.id_pengguna, id_lowongan)
+        activate lamaranDao
+        lamaranDao -> db : SELECT COUNT(*) FROM lamaran\nWHERE id_pelamar = %s AND id_lowongan = %s
+        activate db
+        db --> lamaranDao : count
+        deactivate db
+        lamaranDao --> service : sudah_melamar (bool)
+        deactivate lamaranDao
+
+        alt Sudah Pernah Melamar [sudah_melamar == True]
+            service --> ui : (False, "Anda sudah pernah melamar pada lowongan ini.")
+            ui --> user : tampilkan_hasil(False, pesan)
+        else Belum Pernah Melamar [sudah_melamar == False]
+            service -> userObj : kirim_lamaran(lowongan)
+            activate userObj
+            userObj --> service : lamaran (status=MENUNGGU_REVIEW)
+            deactivate userObj
+
+            service -> lamaranDao : insert(lamaran)
+            activate lamaranDao
+            lamaranDao -> db : INSERT INTO lamaran\n(id_pelamar, id_lowongan, tanggal_lamaran, STATUS, report_path)\nVALUES (%s, %s, %s, %s, %s)
+            activate db
+            db --> lamaranDao : lastrowid
+            deactivate db
+            lamaranDao --> service : lamaran (dengan id_lamaran)
+            deactivate lamaranDao
+
+            service --> ui : (True, "Lamaran terkirim (Menunggu Review).")
+            ui --> user : tampilkan_hasil(True, pesan)
+        end
+    end
 end
 
 deactivate service
@@ -100,14 +113,17 @@ deactivate ui
 
 ---
 
-## Skenario 2: Seleksi & Keputusan Status Lamaran oleh HRD
+## Skenario 2: Seleksi, Keputusan Status Lamaran & Pembuatan PDF oleh HRD
 
 ### Alur Singkat
-1. **HRD** meninjau detail lamaran dan CV pelamar, lalu menetapkan keputusan akhir (`DITERIMA` atau `DITOLAK`) beserta catatan evaluasi melalui `:MainApp`.
-2. `:MainApp` memanggil `:LamaranService` untuk memproses keputusan tersebut.
-3. `:LamaranService` mengambil objek `Lamaran` dari database melalui `:LamaranDAOImpl` dan memverifikasi bahwa lowongan tersebut memang milik perusahaan tempat HRD bekerja (**BR-08**) serta status lamaran masih `MENUNGGU_REVIEW`.
-4. Jika valid (`[Status Masih MENUNGGU_REVIEW]`), service memanggil *method* terenkapsulasi `ubah_status()` pada entitas `:Lamaran`, lalu memperbarui data di `:MySQL` (**BR-14**).
-5. Jika status lamaran sudah final (`DITERIMA` atau `DITOLAK`), sistem menolak perubahan karena keputusan akhir tidak dapat diubah kembali (**BR-15**).
+1. **HRD** meninjau detail lamaran & CV pelamar, lalu memilih keputusan akhir (`DITERIMA` atau `DITOLAK`) beserta catatan evaluasi melalui `:MainApp`.
+2. `:MainApp` memanggil `LamaranService.proses_keputusan(hrd, id_lamaran, status_baru, catatan)`.
+3. `:LamaranService` mengambil objek `Lamaran` melalui `LamaranDAOImpl.find_by_id(id_lamaran)`. Jika tidak ditemukan, proses mengembalikan `(False, "Lamaran tidak ditemukan.")`.
+4. Jika ditemukan, `:LamaranService` memanggil `hrd.putuskan_status(lamaran, status_baru, catatan)` yang:
+   * Memvalidasi bahwa lowongan lamaran dimiliki oleh perusahaan tempat `HRD` bekerja (`_validasi_perusahaan()`).
+   * Memanggil `lamaran.ubah_status(status_baru, catatan)` yang memvalidasi status saat ini masih `MENUNGGU_REVIEW` dan status baru adalah `DITERIMA` atau `DITOLAK`, lalu mengisi `__status` dan `__catatan_hrd` (in-memory).
+5. Jika valid, `:LamaranService` memanggil `ReportGenerator.buat_laporan_keputusan(lamaran, hrd, base_dir="report")` untuk membuat file PDF Surat Keputusan di `report/{safe_email}/laporan_lamaran_{id}_{nama}_{status}.pdf` (mencetak `catatan_hrd` ke dalam PDF) dan menetapkan `lamaran.report_path = report_path`.
+6. `:LamaranService` memanggil `LamaranDAOImpl.update_status(lamaran)` yang menjalankan `UPDATE lamaran SET STATUS = %s, report_path = %s WHERE id_lamaran = %s`. *(Catatan: kolom tabel `lamaran` hanya menyimpan `STATUS` dan `report_path`; `catatan_hrd` tidak disimpan ke database oleh `LamaranDAOImpl`.)*
 
 ### Kode PlantUML (Skenario 2)
 
@@ -123,17 +139,19 @@ skinparam participant {
     BorderColor #334155
 }
 
-title Sequence Diagram 2 - Seleksi & Keputusan Lamaran (HRD)
+title Sequence Diagram 2 - Seleksi, Keputusan Lamaran & PDF (HRD)
 autonumber
 
-actor "HRD" as hrd
+actor "HRD" as hrdUser
 participant ":MainApp" as ui
 participant ":LamaranService" as service
-participant ":Lamaran" as lamaran
 participant ":LamaranDAOImpl" as lamaranDao
+participant ":HRD" as hrdObj
+participant ":Lamaran" as lamaran
+participant ":ReportGenerator" as pdf
 database ":MySQL" as db
 
-hrd -> ui : input_keputusan_lamaran(id_lamaran, status_baru, catatan)
+hrdUser -> ui : pilih keputusan & input catatan(id_lamaran, status_baru, catatan)
 activate ui
 
 ui -> service : proses_keputusan(hrd, id_lamaran, status_baru, catatan)
@@ -141,35 +159,59 @@ activate service
 
 service -> lamaranDao : find_by_id(id_lamaran)
 activate lamaranDao
-lamaranDao -> db : SELECT * FROM lamaran WHERE id = ?
+lamaranDao -> db : SELECT lm.*, u.*, l.*, pt.*, h.* FROM lamaran lm\nJOIN pengguna u ... JOIN lowongan l ...\nWHERE lm.id_lamaran = %s LIMIT 1
 activate db
-db --> lamaranDao : baris_lamaran
+db --> lamaranDao : row / None
 deactivate db
-lamaranDao --> service : lamaran
+lamaranDao --> service : Optional<Lamaran>
 deactivate lamaranDao
 
-service -> service : validasi_wewenang_dan_status(hrd, lamaran)
-
-alt Valid [Perusahaan Sesuai & Status == MENUNGGU_REVIEW]
-    service -> lamaran : ubah_status(status_baru, catatan)
+alt Lamaran Tidak Ditemukan [lamaran is None]
+    service --> ui : (False, "Lamaran tidak ditemukan.")
+    ui --> hrdUser : tampilkan_hasil(False, pesan)
+else Lamaran Ditemukan
+    service -> hrdObj : putuskan_status(lamaran, status_baru, catatan)
+    activate hrdObj
+    hrdObj -> hrdObj : _validasi_perusahaan(lamaran.lowongan.perusahaan)
+    hrdObj -> lamaran : ubah_status(status_baru, catatan)
     activate lamaran
-    lamaran --> service : status_terbarui
-    deactivate lamaran
 
-    service -> lamaranDao : update_status(lamaran)
-    activate lamaranDao
-    lamaranDao -> db : UPDATE lamaran SET status = ?, catatan_hrd = ? WHERE id = ?
-    activate db
-    db --> lamaranDao : status_sukses
-    deactivate db
-    lamaranDao --> service : True
-    deactivate lamaranDao
+    alt Validasi Gagal [Bukan Perusahaan HRD / Status Sudah Final]
+        lamaran --> hrdObj : raise ValueError
+        deactivate lamaran
+        hrdObj --> service : raise ValueError
+        deactivate hrdObj
+        service --> ui : (False, str(exc))
+        ui --> hrdUser : tampilkan_hasil(False, pesan)
+    else Valid [Perusahaan Sesuai & Status == MENUNGGU_REVIEW]
+        lamaran --> hrdObj : status & catatan_hrd (in-memory) diperbarui
+        deactivate lamaran
+        hrdObj --> service : None
+        deactivate hrdObj
 
-    service --> ui : hasil(True, "Keputusan lamaran berhasil disimpan")
-    ui --> hrd : tampilkan_pesan_sukses()
-else Tidak Valid [Status Sudah Final / Akses Ditolak]
-    service --> ui : hasil(False, "Status akhir tidak dapat diubah kembali")
-    ui --> hrd : tampilkan_pesan_error()
+        service -> pdf : buat_laporan_keputusan(lamaran, hrd, base_dir="report")
+        activate pdf
+        pdf -> pdf : render_pdf(...) -> simpan PDF di report/{safe_email}/
+        pdf --> service : report_path
+        deactivate pdf
+
+        service -> lamaran : report_path = report_path
+        activate lamaran
+        lamaran --> service : path .pdf tervalidasi
+        deactivate lamaran
+
+        service -> lamaranDao : update_status(lamaran)
+        activate lamaranDao
+        lamaranDao -> db : UPDATE lamaran SET STATUS = %s, report_path = %s\nWHERE id_lamaran = %s
+        activate db
+        db --> lamaranDao : rowcount
+        deactivate db
+        lamaranDao --> service : bool
+        deactivate lamaranDao
+
+        service --> ui : (True, "Keputusan lamaran berhasil disimpan & laporan PDF dibuat: " + report_path)
+        ui --> hrdUser : tampilkan_hasil(True, pesan)
+    end
 end
 
 deactivate service
@@ -182,15 +224,18 @@ deactivate ui
 ## Skenario 3: Verifikasi Pengajuan Perusahaan oleh AdminSistem
 
 ### Alur Singkat
-1. **AdminSistem** memeriksa detail berkas pengajuan pendaftaran perusahaan yang masuk dan menentukan keputusan (`disetujui = True` atau `False`) melalui `:MainApp`.
-2. `:MainApp` meneruskan keputusan ke `:VerifikasiService`.
-3. `:VerifikasiService` mengambil objek `PengajuanPerusahaan` melalui `:PerusahaanDAOImpl`.
-4. Jika disetujui (`[Pengajuan Disetujui]`):
-   * Entitas `:PengajuanPerusahaan` mengeksekusi `setujui(admin_sistem)` yang menghasilkan objek entitas `Perusahaan` baru.
-   * `:PerusahaanDAOImpl` menyimpan data `Perusahaan` baru dan mengubah status pengajuan menjadi `DISETUJUI` di `:MySQL`.
-   * `:PenggunaDAOImpl` memperbarui *role* akun pemohon dari `User` menjadi `AdminPerusahaan` (**BR-03, BR-04, BR-05**) tanpa menghapus riwayat lamaran sebelumnya (**BR-17**).
-5. Jika ditolak (`[Pengajuan Ditolak]`):
-   * Entitas `:PengajuanPerusahaan` mengeksekusi `tolak(admin_sistem, alasan)` dan menyimpan status `DITOLAK` ke `:MySQL` (akun pemohon tetap berstatus `User`).
+1. **AdminSistem** memeriksa pengajuan pendaftaran perusahaan yang masuk dan memilih keputusan (`disetujui = True` atau `False`) beserta `alasan` (jika menolak) melalui `:MainApp`.
+2. `:MainApp` memanggil `VerifikasiService.proses_verifikasi(admin, id_pengajuan, disetujui, alasan)`.
+3. `:VerifikasiService` mengambil data pengajuan melalui `PerusahaanDAOImpl.find_pengajuan_by_id(id_pengajuan)`. Jika tidak ditemukan, proses mengembalikan `(False, "Pengajuan perusahaan tidak ditemukan.")`.
+4. `:VerifikasiService` memanggil `admin.verifikasi_pengajuan(pengajuan, disetujui, alasan)`:
+   * **Jika disetujui (`disetujui == True`):**
+     * `AdminSistem` memanggil `pengajuan.setujui(admin)` yang mengubah status pengajuan menjadi `DISETUJUI` dan mengembalikan instans `Perusahaan` baru berstatus `DISETUJUI`.
+     * `PerusahaanDAOImpl.simpan_perusahaan_dan_pengajuan(perusahaan_baru, pengajuan)` menyimpan baris `perusahaan` baru dan memperbarui baris `pengajuan_perusahaan` dalam satu transaksi database.
+     * `:VerifikasiService` membuat objek `AdminPerusahaan` baru dari data `pemohon` (`id_pengguna`, `nama`, `email`, `password_hash`, `status_aktif`) yang terhubung ke `saved_pt`, lalu memanggil `PenggunaDAOImpl.update(admin_pt)` untuk memperbarui `role = 'ADMIN_PERUSAHAAN'` dan `id_perusahaan` pada `id_pengguna` yang sama (mempertahankan `nomor_telepon`, `alamat`, `cv_path`, serta riwayat lamaran lama).
+   * **Jika ditolak (`disetujui == False`):**
+     * `AdminSistem` memanggil `pengajuan.tolak(admin, alasan)` yang memvalidasi alasan tidak kosong dan mengubah status menjadi `DITOLAK`.
+     * `PerusahaanDAOImpl.update_status_pengajuan(pengajuan)` memperbarui status, alasan penolakan, dan `diverifikasi_oleh` di database (role pemohon tetap `USER`).
+   * *(Jika pengajuan sudah pernah diverifikasi sebelumnya atau alasan penolakan kosong saat menolak, `ValueError` ditangkap dan dikembalikan sebagai `(False, str(exc))`.)*
 
 ### Kode PlantUML (Skenario 3)
 
@@ -209,15 +254,16 @@ skinparam participant {
 title Sequence Diagram 3 - Verifikasi Pengajuan Perusahaan (AdminSistem)
 autonumber
 
-actor "AdminSistem" as admin
+actor "AdminSistem" as adminUser
 participant ":MainApp" as ui
 participant ":VerifikasiService" as service
-participant ":PengajuanPerusahaan" as pengajuan
 participant ":PerusahaanDAOImpl" as ptDao
+participant ":AdminSistem" as adminObj
+participant ":PengajuanPerusahaan" as pengajuan
 participant ":PenggunaDAOImpl" as userDao
 database ":MySQL" as db
 
-admin -> ui : verifikasi_pengajuan(id_pengajuan, disetujui, alasan)
+adminUser -> ui : verifikasi_pengajuan(id_pengajuan, disetujui, alasan)
 activate ui
 
 ui -> service : proses_verifikasi(admin, id_pengajuan, disetujui, alasan)
@@ -225,56 +271,69 @@ activate service
 
 service -> ptDao : find_pengajuan_by_id(id_pengajuan)
 activate ptDao
-ptDao -> db : SELECT * FROM pengajuan_perusahaan WHERE id = ?
+ptDao -> db : SELECT pg.*, u.*, a.* FROM pengajuan_perusahaan pg\nJOIN pengguna u ... LEFT JOIN pengguna a ...\nWHERE pg.id_pengajuan = %s LIMIT 1
 activate db
-db --> ptDao : data_pengajuan
+db --> ptDao : row / None
 deactivate db
-ptDao --> service : pengajuan
+ptDao --> service : Optional<PengajuanPerusahaan>
 deactivate ptDao
 
-alt Pengajuan Disetujui [disetujui == True]
-    service -> pengajuan : setujui(admin)
-    activate pengajuan
-    pengajuan --> service : perusahaan_baru
-    deactivate pengajuan
+alt Pengajuan Tidak Ditemukan [pengajuan is None]
+    service --> ui : (False, "Pengajuan perusahaan tidak ditemukan.")
+    ui --> adminUser : tampilkan_hasil(False, pesan)
+else Pengajuan Ditemukan
+    service -> adminObj : verifikasi_pengajuan(pengajuan, disetujui, alasan)
+    activate adminObj
 
-    service -> ptDao : simpan_perusahaan_dan_pengajuan(perusahaan_baru, pengajuan)
-    activate ptDao
-    ptDao -> db : INSERT INTO perusahaan (...) & UPDATE pengajuan_perusahaan
-    activate db
-    db --> ptDao : status_sukses
-    deactivate db
-    ptDao --> service : True
-    deactivate ptDao
+    alt Pengajuan Disetujui [disetujui == True]
+        adminObj -> pengajuan : setujui(admin)
+        activate pengajuan
+        pengajuan --> adminObj : perusahaan_baru (DISETUJUI)
+        deactivate pengajuan
+        adminObj --> service : perusahaan_baru
+        deactivate adminObj
 
-    service -> userDao : update_role(pengajuan.pemohon.id_pengguna, "ADMIN_PERUSAHAAN")
-    activate userDao
-    userDao -> db : UPDATE pengguna SET role = 'ADMIN_PERUSAHAAN' WHERE id = ?
-    activate db
-    db --> userDao : status_sukses
-    deactivate db
-    userDao --> service : True
-    deactivate userDao
+        service -> ptDao : simpan_perusahaan_dan_pengajuan(perusahaan_baru, pengajuan)
+        activate ptDao
+        ptDao -> db : INSERT INTO perusahaan (...) &\nUPDATE pengajuan_perusahaan SET STATUS='DISETUJUI', ...
+        activate db
+        db --> ptDao : lastrowid & commit
+        deactivate db
+        ptDao --> service : saved_pt (Perusahaan)
+        deactivate ptDao
 
-    service --> ui : hasil(True, "Perusahaan disetujui & role pemohon diperbarui")
-    ui --> admin : tampilkan_pesan_sukses()
-else Pengajuan Ditolak [disetujui == False]
-    service -> pengajuan : tolak(admin, alasan)
-    activate pengajuan
-    pengajuan --> service : status_ditolak
-    deactivate pengajuan
+        service -> service : buat AdminPerusahaan(pemohon, perusahaan=saved_pt)
+        service -> userDao : update(admin_pt)
+        activate userDao
+        userDao -> db : UPDATE pengguna SET nama=%s, email=%s, password_hash=%s,\nrole='ADMIN_PERUSAHAAN', status_aktif=%s, id_perusahaan=%s, jabatan=NULL\nWHERE id_pengguna = %s
+        activate db
+        db --> userDao : rowcount
+        deactivate db
+        userDao --> service : bool
+        deactivate userDao
 
-    service -> ptDao : update_status_pengajuan(pengajuan)
-    activate ptDao
-    ptDao -> db : UPDATE pengajuan_perusahaan SET status = 'DITOLAK', alasan = ?
-    activate db
-    db --> ptDao : status_sukses
-    deactivate db
-    ptDao --> service : True
-    deactivate ptDao
+        service --> ui : (True, "Perusahaan disetujui & role diperbarui menjadi AdminPerusahaan.")
+        ui --> adminUser : tampilkan_hasil(True, pesan)
+    else Pengajuan Ditolak [disetujui == False]
+        adminObj -> pengajuan : tolak(admin, alasan)
+        activate pengajuan
+        pengajuan --> adminObj : status = DITOLAK
+        deactivate pengajuan
+        adminObj --> service : None
+        deactivate adminObj
 
-    service --> ui : hasil(True, "Pengajuan perusahaan ditolak")
-    ui --> admin : tampilkan_pesan_info()
+        service -> ptDao : update_status_pengajuan(pengajuan)
+        activate ptDao
+        ptDao -> db : UPDATE pengajuan_perusahaan\nSET STATUS = 'DITOLAK', alasan_penolakan = %s, diverifikasi_oleh = %s\nWHERE id_pengajuan = %s
+        activate db
+        db --> ptDao : rowcount
+        deactivate db
+        ptDao --> service : bool
+        deactivate ptDao
+
+        service --> ui : (True, "Pengajuan perusahaan ditolak.")
+        ui --> adminUser : tampilkan_hasil(True, pesan)
+    end
 end
 
 deactivate service
