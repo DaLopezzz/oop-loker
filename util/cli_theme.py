@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+import builtins
+import colorsys
 import os
 import sys
+import threading
+import time
 
 # Aktifkan dukungan ANSI escape sequence pada terminal Windows
 if os.name == "nt":
@@ -31,6 +35,15 @@ class CLITheme:
         "GUEST": CYAN,
     }
 
+    ASCII_LOGO = (
+        r"   ____ _____ _____      _          _  ___  ____  ",
+        r"  / ___| ____|_   _|    / \        | |/ _ \| __ ) ",
+        r" | |  _|  _|   | |     / _ \   _   | | | | |  _ \ ",
+        r" | |_| | |___  | |    / ___ \ | |__| | |_| | |_) |",
+        r"  \____|_____| |_|   /_/   \_\ \____/ \___/|____/ ",
+    )
+    _rgb_phase = 0.0
+
     @classmethod
     def warna_role(cls, role: str) -> str:
         return cls.ROLE_COLORS.get(role, cls.CYAN)
@@ -40,17 +53,67 @@ class CLITheme:
         return sys.stdin.isatty() and sys.stdout.isatty()
 
     @classmethod
+    def _render_rgb_logo(cls, phase: float) -> str:
+        baris_out: list[str] = []
+        for y, baris in enumerate(cls.ASCII_LOGO):
+            chars: list[str] = []
+            panjang = max(len(baris), 1)
+            for x, ch in enumerate(baris):
+                if ch == " ":
+                    chars.append(ch)
+                else:
+                    hue = (phase + (x / panjang) * 0.75 + y * 0.06) % 1.0
+                    r_f, g_f, b_f = colorsys.hsv_to_rgb(hue, 0.9, 1.0)
+                    r, g, b = int(r_f * 255), int(g_f * 255), int(b_f * 255)
+                    chars.append(f"\033[38;2;{r};{g};{b}m{cls.BOLD}{ch}")
+            baris_out.append("".join(chars) + cls.RESET)
+        return "\n".join(baris_out)
+
+    @classmethod
+    def ascii_header(cls) -> None:
+        """Menampilkan ASCII art 'GET A JOB' berwarna RGB."""
+        print(cls._render_rgb_logo(cls._rgb_phase))
+        cls._rgb_phase = (cls._rgb_phase + 0.05) % 1.0
+
+    @classmethod
+    def _rainbow_worker(cls, stop_event: threading.Event, interval: float = 0.08) -> None:
+        while not stop_event.wait(interval):
+            cls._rgb_phase = (cls._rgb_phase + 0.04) % 1.0
+            frame = cls._render_rgb_logo(cls._rgb_phase)
+            # Simpan posisi kursor (\0337), lompat ke baris 1 kolom 1 (\033[1;1H), gambar ulang logo, lalu kembalikan kursor (\0338)
+            sys.stdout.write(f"\0337\033[1;1H{frame}\0338")
+            sys.stdout.flush()
+
+    @classmethod
+    def input(cls, prompt: str = "") -> str:
+        """Membaca input user sambil menjalankan animasi rainbow cycle terus-menerus."""
+        if not cls._is_interactive():
+            return builtins.input(prompt)
+
+        stop_event = threading.Event()
+        worker = threading.Thread(
+            target=cls._rainbow_worker, args=(stop_event,), daemon=True
+        )
+        worker.start()
+        try:
+            return builtins.input(prompt)
+        finally:
+            stop_event.set()
+            worker.join(timeout=0.2)
+
+    @classmethod
     def clear(cls) -> None:
-        """Bersihkan layar terminal agar riwayat menu lama tidak menumpuk."""
+        """Bersihkan layar terminal lalu tampilkan ASCII logo RGB 'GET A JOB'."""
         if cls._is_interactive():
             os.system("cls" if os.name == "nt" else "clear")
+        cls.ascii_header()
 
     @classmethod
     def jeda(cls, pesan: str = "Tekan [Enter] untuk kembali...") -> None:
         """Tahan layar agar user sempat membaca output penting sebelum dibersihkan."""
         if cls._is_interactive():
             try:
-                input(f"\n{cls.DIM}{pesan}{cls.RESET}")
+                cls.input(f"\n{cls.DIM}{pesan}{cls.RESET}")
             except EOFError:
                 pass
 
