@@ -63,11 +63,8 @@ python3 main.py
 
 1. [Cara Menjalankan Project](#-cara-menjalankan-project)
 2. [Arsitektur Program](#-arsitektur-program)
-3. [Use Case Diagram](#-use-case-diagram)
-4. [Class Diagram](#-class-diagram)
-5. [Sequence Diagram](#-sequence-diagram)
-6. [Activity Diagram](#-activity-diagram)
-7. [Implementasi 4 Pilar OOP](#-implementasi-4-pilar-oop)
+3. [System Diagrams](#-system-diagrams)
+4. [Implementasi 4 Pilar OOP](#-implementasi-4-pilar-oop)
 
 ---
 
@@ -78,20 +75,21 @@ Proyek ini menerapkan pola arsitektur berlapis (*Layered Architecture*) dan pola
 ```tree
 oop-loker/
 │
-├── assets/                          # Dokumentasi diagram UML, sumber PlantUML, & skema SQL
+├── assets/                          # Dokumentasi diagram UML, file editable draw.io, gambar WEBP, & skema SQL
 │   ├── Query.sql                    # Skema DDL MySQL (5 tabel: perusahaan, pengguna, pengajuan_perusahaan, lowongan, lamaran)
-│   ├── useCase.webp
+│   ├── diagrams/                    # Diagram final hasil generate draw.io (editable .drawio & .webp)
+│   │   ├── usecase.drawio
+│   │   ├── usecase.webp
+│   │   ├── class.drawio
+│   │   ├── class.webp
+│   │   ├── sequence.drawio
+│   │   ├── sequence.webp
+│   │   ├── activity.drawio
+│   │   └── activity.webp
 │   ├── useCase.md
-│   ├── classDiagram.webp
 │   ├── classDiagram.md
 │   ├── SequenceDiagram.md
-│   ├── SequenceDiagramScenario1.webp
-│   ├── SequenceDiagramScenario2.webp
-│   ├── SequenceDiagramScenario3.webp
-│   ├── ActivityDiagram.md
-│   ├── ActivityDiagram1.webp
-│   ├── ActivityDiagram2.webp
-│   └── ActivityDiagram3.webp
+│   └── ActivityDiagram.md
 │
 ├── models/                          # Representasi data / entity class (OOP Domain)
 │   ├── __init__.py
@@ -146,54 +144,44 @@ oop-loker/
 
 ---
 
-## 🧩 Use Case Diagram
+## 🖼️ System Diagrams
 
-**Use Case Diagram** memodelkan interaksi antara **4 Aktor** (`User`, `AdminPerusahaan`, `HRD`, dan `AdminSistem`) dengan batas sistem **GET A JOB**, termasuk pencarian lowongan (`keyword`, `lokasi`, `gaji_min`), pengajuan lamaran, pembuatan laporan PDF otomatis oleh `ReportGenerator`, serta verifikasi pengajuan perusahaan.
+Seluruh diagram arsitektur di bawah ini disinkronkan **100% terhadap implementasi aktual** (`main.py`, `models/`, `services/`, `dao/`, dan `util/`) serta tersedia dalam format gambar **WEBP** dan file **editable `.drawio`** di [assets/diagrams/](assets/diagrams/).
 
-![USE CASE DIAGRAM](https://raw.githubusercontent.com/DaLopezzz/oop-loker/refs/heads/main/assets/useCase.webp)
+### 🧩 Use Case Diagram
 
-> 📄 Untuk melihat detail spesifikasi aktor, relasi `<<include>>`/`<<extend>>`, dan kode sumber PlantUML, silakan buka [Dokumentasi Use Case Diagram](assets/useCase.md).
+Memodelkan interaksi **4 Aktor** (`User`, `AdminPerusahaan`, `HRD`, dan `AdminSistem`) dalam sistem **GET A JOB**, termasuk pencarian lowongan (`keyword`, `lokasi`, `gaji_min`), pengajuan lamaran, pembuatan laporan PDF otomatis oleh `ReportGenerator`, serta verifikasi pengajuan perusahaan.
 
----
+![Use Case Diagram](assets/diagrams/usecase.webp)
 
-## 🏛️ Class Diagram
+> 📄 Sumber editable: [usecase.drawio](assets/diagrams/usecase.drawio) | Spesifikasi & PlantUML: [Dokumentasi Use Case Diagram](assets/useCase.md)
 
-**Class Diagram** memodelkan struktur kelas domain (`models/`), enkapsulasi atribut (`report_path`, `cv_path`, rentang gaji, status terkunci), *enum* status sistem, relasi serta *multiplicity* antar-entitas (termasuk relasi `Perusahaan "1" o-- "0..*" HRD`), dan struktur lapisan `services/`, `dao/`, serta `util/`.
+### 🏛️ Class Diagram
 
-![CLASS DIAGRAM](https://raw.githubusercontent.com/DaLopezzz/oop-loker/refs/heads/main/assets/classDiagram.webp)
+Memodelkan struktur kelas domain (`models/`), enkapsulasi atribut (`report_path`, `cv_path`, rentang gaji, status terkunci), *enum* status sistem, relasi serta *multiplicity* antar-entitas (termasuk `Perusahaan "1" o-- "0..*" HRD`), catatan bahwa `catatan_hrd` bersifat *in-memory* ke PDF tanpa persistensi DB, dan lapisan `services/`, `dao/`, serta `util/`.
 
-> 📄 Untuk melihat rincian atribut, visibilitas, method, aturan validasi enkapsulasi, serta kode sumber PlantUML, silakan buka [Dokumentasi Class Diagram](assets/classDiagram.md).
+![Class Diagram](assets/diagrams/class.webp)
 
----
+> 📄 Sumber editable: [class.drawio](assets/diagrams/class.drawio) | Spesifikasi & PlantUML: [Dokumentasi Class Diagram](assets/classDiagram.md)
 
-## 🔄 Sequence Diagram
+### 🔄 Sequence Diagram
 
-**Sequence Diagram** menggambarkan urutan interaksi dinamis antar-objek pada **3 skenario utama**:
+Menggambarkan urutan interaksi dinamis antar-objek pada **3 skenario utama**:
 1. Pengajuan Lamaran Pekerjaan oleh `User` (`LamaranService.ajukan_lamaran`).
-2. Seleksi, Keputusan Status Lamaran, dan Pembuatan PDF oleh `HRD` (`LamaranService.proses_keputusan` + `ReportGenerator.buat_laporan_keputusan` + `LamaranDAOImpl.update_status`).
+2. Seleksi, Keputusan Status Lamaran, dan Pembuatan PDF oleh `HRD` (`LamaranService.proses_keputusan` + `ReportGenerator.buat_laporan_keputusan` + `LamaranDAOImpl.update_status` yang hanya mempersist `STATUS` & `report_path`).
 3. Verifikasi Pengajuan Perusahaan oleh `AdminSistem` (`VerifikasiService.proses_verifikasi` + promosi `User` $\rightarrow$ `AdminPerusahaan` melalui `PenggunaDAOImpl.update(admin_pt)`).
 
-![Sequence Diagram Scenario 1](https://raw.githubusercontent.com/DaLopezzz/oop-loker/refs/heads/main/assets/SequenceDiagramScenario1.webp)
+![Sequence Diagram](assets/diagrams/sequence.webp)
 
-![Sequence Diagram Scenario 2](https://raw.githubusercontent.com/DaLopezzz/oop-loker/refs/heads/main/assets/SequenceDiagramScenario2.webp)
+> 📄 Sumber editable: [sequence.drawio](assets/diagrams/sequence.drawio) | Spesifikasi & PlantUML: [Dokumentasi Sequence Diagram](assets/SequenceDiagram.md)
 
-![Sequence Diagram Scenario 3](https://raw.githubusercontent.com/DaLopezzz/oop-loker/refs/heads/main/assets/SequenceDiagramScenario3.webp)
+### ⚡ Activity Diagram
 
-> 📄 Dokumentasi lengkap dan kode sumber PlantUML silakan buka [Dokumentasi Sequence Diagram](assets/SequenceDiagram.md).
+Memodelkan alur kerja (*workflow*) proses bisnis sistem lengkap dengan *swimlane* antar aktor, *decision node*, pembuatan laporan PDF `ReportGenerator`, promosi role `User` $\rightarrow$ `AdminPerusahaan` via `PenggunaDAOImpl.update(admin_pt)`, serta pengelolaan akun HRD dan publikasi lowongan.
 
----
+![Activity Diagram](assets/diagrams/activity.webp)
 
-## ⚡ Activity Diagram
-
-**Activity Diagram** memodelkan alur kerja (*workflow*) proses bisnis sistem lengkap dengan *swimlane* antar aktor, *decision node*, pembuatan laporan PDF, promosi role `User` $\rightarrow$ `AdminPerusahaan`, serta validasi data aktual.
-
-![ActivityDiagram1](https://raw.githubusercontent.com/DaLopezzz/oop-loker/refs/heads/main/assets/ActivityDiagram1.webp)
-
-![ActivityDiagram2](https://raw.githubusercontent.com/DaLopezzz/oop-loker/refs/heads/main/assets/ActivityDiagram2.webp)
-
-![ActivityDiagram3](https://raw.githubusercontent.com/DaLopezzz/oop-loker/refs/heads/main/assets/ActivityDiagram3.webp)
-
-> 📄 Dokumentasi lengkap dan kode sumber PlantUML silakan buka [Dokumentasi Activity Diagram](assets/ActivityDiagram.md).
+> 📄 Sumber editable: [activity.drawio](assets/diagrams/activity.drawio) | Spesifikasi & PlantUML: [Dokumentasi Activity Diagram](assets/ActivityDiagram.md)
 
 ---
 
