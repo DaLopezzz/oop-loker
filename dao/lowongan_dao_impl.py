@@ -10,6 +10,8 @@ from models.perusahaan import Perusahaan
 from util.database_connection import DatabaseConnection
 
 
+# [RELASI: Realization / Implementation] LowonganDAO <|.. LowonganDAOImpl
+# [RELASI: Dependency] LowonganDAOImpl ..> DatabaseConnection
 class LowonganDAOImpl(LowonganDAO):
     """Implementasi DAO MySQL untuk tabel `lowongan`."""
 

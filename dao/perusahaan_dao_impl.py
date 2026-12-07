@@ -14,6 +14,8 @@ if TYPE_CHECKING:
     pass
 
 
+# [RELASI: Realization / Implementation] PerusahaanDAO <|.. PerusahaanDAOImpl
+# [RELASI: Dependency] PerusahaanDAOImpl ..> DatabaseConnection
 class PerusahaanDAOImpl(PerusahaanDAO):
     """Implementasi DAO MySQL untuk tabel `perusahaan` dan `pengajuan_perusahaan`."""
 

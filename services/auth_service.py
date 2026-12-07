@@ -16,9 +16,12 @@ if TYPE_CHECKING:
     from util.session import Session
 
 
+# [RELASI: Dependency] AuthService ..> Validator, User, Pengguna
 class AuthService:
     def __init__(self, pengguna_dao: PenggunaDAO, session: Session) -> None:
+        # [RELASI: Association] AuthService --> PenggunaDAO
         self.__pengguna_dao: PenggunaDAO = pengguna_dao
+        # [RELASI: Association] AuthService --> Session
         self.__session: Session = session
 
     def sign_up(

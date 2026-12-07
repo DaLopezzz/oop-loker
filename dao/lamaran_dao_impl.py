@@ -10,6 +10,8 @@ from models.user import User
 from util.database_connection import DatabaseConnection
 
 
+# [RELASI: Realization / Implementation] LamaranDAO <|.. LamaranDAOImpl
+# [RELASI: Dependency] LamaranDAOImpl ..> DatabaseConnection
 class LamaranDAOImpl(LamaranDAO):
     """Implementasi DAO MySQL untuk tabel `lamaran`."""
 

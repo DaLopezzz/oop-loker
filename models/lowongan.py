@@ -29,7 +29,9 @@ class Lowongan:
     ) -> None:
         gaji_min_val, gaji_max_val = Validator.cek_rentang_gaji(gaji_min, gaji_max)
         self.__id_lowongan: int = id_lowongan
+        # [RELASI: Composition] Perusahaan "1" *-- "0..*" Lowongan
         self.__perusahaan: Perusahaan = perusahaan
+        # [RELASI: Association] HRD "1" -- "0..*" Lowongan
         self.__dibuat_oleh: HRD = dibuat_oleh
         self.__posisi: str = Validator.cek_teks(posisi, "Posisi")
         self.__deskripsi: str = Validator.cek_teks(deskripsi, "Deskripsi")
@@ -37,6 +39,7 @@ class Lowongan:
         self.__lokasi: str = Validator.cek_teks(lokasi, "Lokasi")
         self.__gaji_min: float = gaji_min_val
         self.__gaji_max: float = gaji_max_val
+        # [RELASI: Dependency] Lowongan ..> StatusLowongan
         self.__status: StatusLowongan = status
         self.__tanggal_dibuat: datetime = tanggal_dibuat or datetime.now()
         self.__tanggal_tutup: Optional[datetime] = tanggal_tutup

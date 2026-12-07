@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     from models.perusahaan import Perusahaan
 
 
+# [RELASI: Generalization / Inheritance] Pengguna <|-- HRD
 class HRD(Pengguna):
     def __init__(
         self,
@@ -26,6 +27,7 @@ class HRD(Pengguna):
         status_aktif: bool = True,
     ) -> None:
         super().__init__(id_pengguna, nama, email, password_hash, status_aktif)
+        # [RELASI: Aggregation] Perusahaan "1" o-- "0..*" HRD
         self.__perusahaan: Perusahaan = perusahaan
         self.__jabatan: str = Validator.cek_teks(jabatan, "Jabatan")
 
@@ -61,6 +63,7 @@ class HRD(Pengguna):
         gaji_max: float,
         langsung_buka: bool = False,
     ) -> Lowongan:
+        # [RELASI: Association] HRD "1" -- "0..*" Lowongan
         from models.lowongan import Lowongan
 
         if langsung_buka:

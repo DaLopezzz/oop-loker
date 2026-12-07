@@ -22,9 +22,12 @@ class Lamaran:
         report_path: str = "",
     ) -> None:
         self.__id_lamaran: int = id_lamaran
+        # [RELASI: Association] User "1" -- "0..*" Lamaran
         self.__pelamar: User = pelamar
+        # [RELASI: Association] Lowongan "1" -- "0..*" Lamaran
         self.__lowongan: Lowongan = lowongan
         self.__tanggal_lamaran: datetime = tanggal_lamaran or datetime.now()
+        # [RELASI: Dependency] Lamaran ..> StatusLamaran
         self.__status: StatusLamaran = status
         self.__catatan_hrd: str = catatan_hrd
         self.__report_path: str = report_path.strip()

@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from models.perusahaan import Perusahaan
 
 
+# [RELASI: Generalization / Inheritance] Pengguna <|-- AdminSistem
 class AdminSistem(Pengguna):
     def __init__(
         self,
@@ -26,6 +27,7 @@ class AdminSistem(Pengguna):
     def verifikasi_pengajuan(
         self, pengajuan: PengajuanPerusahaan, disetujui: bool, alasan: str
     ) -> Optional[Perusahaan]:
+        # [RELASI: Association] AdminSistem "0..1" -- "0..*" PengajuanPerusahaan
         if disetujui:
             return pengajuan.setujui(self)
         pengajuan.tolak(self, alasan)

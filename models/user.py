@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from models.pengajuan_perusahaan import PengajuanPerusahaan
 
 
+# [RELASI: Generalization / Inheritance] Pengguna <|-- User
 class User(Pengguna):
     def __init__(
         self,
@@ -66,6 +67,7 @@ class User(Pengguna):
         return []
 
     def kirim_lamaran(self, lowongan: Lowongan) -> Lamaran:
+        # [RELASI: Association] User "1" -- "0..*" Lamaran
         from models.lamaran import Lamaran
 
         if not self.__cv_path:
@@ -80,6 +82,7 @@ class User(Pengguna):
     def ajukan_perusahaan(
         self, nama: str, alamat: str, email: str, deskripsi: str
     ) -> PengajuanPerusahaan:
+        # [RELASI: Association] User "1" -- "0..*" PengajuanPerusahaan
         from models.pengajuan_perusahaan import PengajuanPerusahaan
 
         return PengajuanPerusahaan(

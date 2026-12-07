@@ -18,11 +18,14 @@ if TYPE_CHECKING:
     from models.user import User
 
 
+# [RELASI: Dependency] VerifikasiService ..> AdminPerusahaan, HRD
 class VerifikasiService:
     def __init__(
         self, perusahaan_dao: PerusahaanDAO, pengguna_dao: PenggunaDAO
     ) -> None:
+        # [RELASI: Association] VerifikasiService --> PerusahaanDAO
         self.__perusahaan_dao: PerusahaanDAO = perusahaan_dao
+        # [RELASI: Association] VerifikasiService --> PenggunaDAO
         self.__pengguna_dao: PenggunaDAO = pengguna_dao
 
     def ajukan_perusahaan(

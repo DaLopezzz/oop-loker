@@ -13,6 +13,8 @@ from models.user import User
 from util.database_connection import DatabaseConnection
 
 
+# [RELASI: Realization / Implementation] PenggunaDAO <|.. PenggunaDAOImpl
+# [RELASI: Dependency] PenggunaDAOImpl ..> DatabaseConnection
 class PenggunaDAOImpl(PenggunaDAO):
     """Implementasi DAO untuk tabel `pengguna` (Single Table Inheritance)."""
 

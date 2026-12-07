@@ -16,9 +16,12 @@ if TYPE_CHECKING:
     from models.user import User
 
 
+# [RELASI: Dependency] LamaranService ..> ReportGenerator
 class LamaranService:
     def __init__(self, lowongan_dao: LowonganDAO, lamaran_dao: LamaranDAO) -> None:
+        # [RELASI: Association] LamaranService --> LowonganDAO
         self.__lowongan_dao: LowonganDAO = lowongan_dao
+        # [RELASI: Association] LamaranService --> LamaranDAO
         self.__lamaran_dao: LamaranDAO = lamaran_dao
 
     def ajukan_lamaran(self, user: User, id_lowongan: int) -> tuple[bool, str]:

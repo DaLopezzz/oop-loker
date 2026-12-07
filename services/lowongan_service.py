@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 
 class LowonganService:
     def __init__(self, lowongan_dao: LowonganDAO) -> None:
+        # [RELASI: Association] LowonganService --> LowonganDAO
         self.__lowongan_dao: LowonganDAO = lowongan_dao
 
     def daftar_lowongan_global(

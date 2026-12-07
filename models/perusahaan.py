@@ -25,8 +25,11 @@ class Perusahaan:
         self.__alamat: str = Validator.cek_teks(alamat, "Alamat perusahaan")
         self.__deskripsi: str = Validator.cek_teks(deskripsi, "Deskripsi perusahaan")
         self.__email: str = Validator.cek_email(email)
+        # [RELASI: Dependency] Perusahaan ..> StatusVerifikasi
         self.__status_verifikasi: StatusVerifikasi = status_verifikasi
+        # [RELASI: Aggregation] Perusahaan "1" o-- "0..*" HRD
         self.__daftar_hrd: list[HRD] = []
+        # [RELASI: Composition] Perusahaan "1" *-- "0..*" Lowongan
         self.__daftar_lowongan: list[Lowongan] = []
 
     @property

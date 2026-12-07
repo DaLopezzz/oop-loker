@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from models.perusahaan import Perusahaan
 
 
+# [RELASI: Generalization / Inheritance] Pengguna <|-- AdminPerusahaan
 class AdminPerusahaan(Pengguna):
     def __init__(
         self,
@@ -21,6 +22,7 @@ class AdminPerusahaan(Pengguna):
         status_aktif: bool = True,
     ) -> None:
         super().__init__(id_pengguna, nama, email, password_hash, status_aktif)
+        # [RELASI: Association] Perusahaan "1" -- "1" AdminPerusahaan
         self.__perusahaan: Perusahaan = perusahaan
 
     @property
@@ -39,6 +41,7 @@ class AdminPerusahaan(Pengguna):
     def buat_akun_hrd(
         self, nama: str, email: str, password: str, jabatan: str
     ) -> HRD:
+        # [RELASI: Dependency / Creation] AdminPerusahaan ..> HRD
         from models.hrd import HRD
 
         hrd = HRD(

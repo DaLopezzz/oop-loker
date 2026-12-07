@@ -27,6 +27,7 @@ class PengajuanPerusahaan:
         diverifikasi_oleh: Optional[AdminSistem] = None,
     ) -> None:
         self.__id_pengajuan: int = id_pengajuan
+        # [RELASI: Association] User "1" -- "0..*" PengajuanPerusahaan
         self.__pemohon: User = pemohon
         self.__nama_perusahaan: str = Validator.cek_teks(nama_perusahaan, "Nama perusahaan")
         self.__alamat_perusahaan: str = Validator.cek_teks(alamat_perusahaan, "Alamat perusahaan")
@@ -35,8 +36,10 @@ class PengajuanPerusahaan:
             deskripsi_perusahaan, "Deskripsi perusahaan"
         )
         self.__tanggal_pengajuan: datetime = tanggal_pengajuan or datetime.now()
+        # [RELASI: Dependency] PengajuanPerusahaan ..> StatusPengajuan
         self.__status: StatusPengajuan = status
         self.__alasan_penolakan: str = alasan_penolakan
+        # [RELASI: Association] AdminSistem "0..1" -- "0..*" PengajuanPerusahaan
         self.__diverifikasi_oleh: Optional[AdminSistem] = diverifikasi_oleh
 
     @property
@@ -84,6 +87,7 @@ class PengajuanPerusahaan:
         return self.__diverifikasi_oleh
 
     def setujui(self, admin: AdminSistem) -> Perusahaan:
+        # [RELASI: Dependency / Creation] PengajuanPerusahaan "0..1" ..> "0..1" Perusahaan
         from models.perusahaan import Perusahaan
 
         if self.__status != StatusPengajuan.DIAJUKAN:
