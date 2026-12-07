@@ -217,6 +217,6 @@ Seluruh elemen pada ketiga diagram di atas dipetakan langsung ke struktur kode a
 | Elemen Activity Diagram | Translasi pada Struktur Kode Python |
 | :--- | :--- |
 | **Swimlane (`User`, `AdminPerusahaan`, `HRD`, `AdminSistem`)** | Navigasi menu per peran pada [`main.py`](../main.py) serta kelas aktor di [`models/`](../models/) |
-| **Swimlane (`Sistem`)** | Orkestrasi pada [`services/`](../services/) (`auth_service.py`, `lowongan_service.py`, `lamaran_service.py`, `verifikasi_service.py`) & utilitas [`util/`](../util/) (`report_generator.py`, `validator.py`) |
+| **Swimlane (`Sistem`)** | Orkestrasi pada [`services/`](../services/) (`auth_service.py`, `lowongan_service.py`, `lamaran_service.py`, `verifikasi_service.py`) & utilitas [`util/`](../util/) (`report_generator.py`, `validator.py`, `cli_theme.py`) |
 | **Decision Node (`[Ya]` / `[Tidak]`)** | Percabangan logika `if ... else` pada `services/` serta validasi di `models/` dan `util/validator.py` |
 | **Action Simpan / Perbarui Data** | Pemanggilan metode `*_dao_impl.py` (`PenggunaDAOImpl`, `PerusahaanDAOImpl`, `LowonganDAOImpl`, `LamaranDAOImpl`) ke MySQL |

@@ -7,7 +7,7 @@ Use Case Diagram ini menggambarkan interaksi fungsional antara empat jenis aktor
 ## Aktor dan Tanggung Jawab
 
 ### 1. User (`User` — Pencari Kerja)
-* Melakukan Sign Up (registrasi akun `User` dengan nama, email, password, konfirmasi password, nomor telepon opsional, dan alamat opsional), Login, dan Logout.
+* Melakukan Sign Up (registrasi akun `User` dengan nama, email, password, konfirmasi password, nomor telepon opsional, dan alamat opsional), Login (keduanya dilengkapi validasi loop email & teks wajib serta opsi `0` untuk batal), dan Logout.
 * Melihat dashboard User (`User.tampilkan_dashboard()`).
 * Mencari dan memfilter lowongan pekerjaan berstatus `TERBUKA` berdasarkan **kata kunci** (mencocokkan `posisi`, `deskripsi`, `persyaratan`, dan `lokasi`), **lokasi**, serta **gaji minimal** (`gaji_max >= gaji_min`), lalu dapat langsung memilih ID lowongan untuk dilamar.
 * Mengirim lamaran pekerjaan pada lowongan berstatus `TERBUKA` (wajib memiliki berkas CV dan belum pernah melamar pada lowongan yang sama).

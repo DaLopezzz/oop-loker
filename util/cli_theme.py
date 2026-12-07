@@ -102,10 +102,44 @@ class CLITheme:
             worker.join(timeout=0.2)
 
     @classmethod
-    def clear(cls) -> None:
-        """Bersihkan layar terminal lalu tampilkan ASCII logo RGB 'GET A JOB'."""
+    def transisi(cls, label: str = "Berpindah menu") -> None:
+        """Animasi transisi singkat dengan sweep bar RGB sebelum layar baru tampil."""
+        if not cls._is_interactive():
+            return
+
+        lebar = 34
+        frames = 7
+        sys.stdout.write("\033[?25l")
+        try:
+            for step in range(1, frames + 1):
+                terisi = int((step / frames) * lebar)
+                bar_chars: list[str] = []
+                for i in range(lebar):
+                    hue = (cls._rgb_phase + (i / lebar) * 0.8) % 1.0
+                    r_f, g_f, b_f = colorsys.hsv_to_rgb(hue, 0.9, 1.0)
+                    r, g, b = int(r_f * 255), int(g_f * 255), int(b_f * 255)
+                    if i < terisi:
+                        bar_chars.append(f"\033[38;2;{r};{g};{b}m━")
+                    else:
+                        bar_chars.append(f"{cls.DIM}─")
+                bar = "".join(bar_chars) + cls.RESET
+                sys.stdout.write(
+                    f"\033[2J\033[H\n  {cls.CYAN}{cls.BOLD}▸ {label}...{cls.RESET}\n  [{bar}]"
+                )
+                sys.stdout.flush()
+                cls._rgb_phase = (cls._rgb_phase + 0.08) % 1.0
+                time.sleep(0.025)
+        finally:
+            sys.stdout.write("\033[?25h")
+            sys.stdout.flush()
+
+    @classmethod
+    def clear(cls, label_transisi: str = "Berpindah menu") -> None:
+        """Jalankan animasi transisi, bersihkan layar, lalu tampilkan ASCII logo RGB."""
         if cls._is_interactive():
-            os.system("cls" if os.name == "nt" else "clear")
+            cls.transisi(label_transisi)
+            sys.stdout.write("\033[2J\033[H")
+            sys.stdout.flush()
         cls.ascii_header()
 
     @classmethod

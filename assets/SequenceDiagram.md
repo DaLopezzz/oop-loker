@@ -122,7 +122,7 @@ deactivate ui
 4. Jika ditemukan, `:LamaranService` memanggil `hrd.putuskan_status(lamaran, status_baru, catatan)` yang:
    * Memvalidasi bahwa lowongan lamaran dimiliki oleh perusahaan tempat `HRD` bekerja (`_validasi_perusahaan()`).
    * Memanggil `lamaran.ubah_status(status_baru, catatan)` yang memvalidasi status saat ini masih `MENUNGGU_REVIEW` dan status baru adalah `DITERIMA` atau `DITOLAK`, lalu mengisi `__status` dan `__catatan_hrd` (in-memory).
-5. Jika valid, `:LamaranService` memanggil `ReportGenerator.buat_laporan_keputusan(lamaran, hrd, base_dir="report")` untuk membuat file PDF Surat Keputusan di `report/{safe_email}/laporan_lamaran_{id}_{nama}_{status}.pdf` (mencetak `catatan_hrd` ke dalam PDF) dan menetapkan `lamaran.report_path = report_path`.
+5. Jika valid, `:LamaranService` memanggil `ReportGenerator.buat_laporan_keputusan(lamaran, hrd, base_dir="report")` untuk membuat file PDF Surat Keputusan di `report/{safe_email}/laporan_lamaran_{id}_{nama}_{status}.pdf` (mencetak `catatan_hrd` serta QR code verifikasi ke dalam PDF) dan menetapkan `lamaran.report_path = report_path`.
 6. `:LamaranService` memanggil `LamaranDAOImpl.update_status(lamaran)` yang menjalankan `UPDATE lamaran SET STATUS = %s, report_path = %s WHERE id_lamaran = %s`. *(Catatan: kolom tabel `lamaran` hanya menyimpan `STATUS` dan `report_path`; `catatan_hrd` tidak disimpan ke database oleh `LamaranDAOImpl`.)*
 
 ### Kode PlantUML (Skenario 2)

@@ -768,6 +768,7 @@ package "dao" {
 
 package "util" {
     class ReportGenerator {
+        + {static} QR_MEDIA_PATH : Path
         + {static} QR_TARGET_URL : str
         --
         + {static} buat_laporan_keputusan(lamaran : Lamaran, hrd : HRD, base_dir : str = "report") : str
@@ -805,8 +806,9 @@ package "util" {
         --
         + {static} warna_role(role : str) : str
         + {static} ascii_header() : None
+        + {static} transisi(label : str = "Berpindah menu") : None
         + {static} input(prompt : str = "") : str
-        + {static} clear() : None
+        + {static} clear(label_transisi : str = "Berpindah menu") : None
         + {static} jeda(pesan : str = "Tekan [Enter] untuk kembali...") : None
         + {static} banner(judul : str, info_baris : list<str>, role : str = "GUEST") : None
         + {static} menu_opsi(nomor : str, teks : str, role : str = "GUEST") : None
