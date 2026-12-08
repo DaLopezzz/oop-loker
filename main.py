@@ -800,7 +800,7 @@ def main() -> None:
     lamaran_dao = LamaranDAOImpl()
     session = Session()
     auth_service = AuthService(pengguna_dao, session)
-    verifikasi_service = VerifikasiService(perusahaan_dao, pengguna_dao)
+    verifikasi_service = VerifikasiService(perusahaan_dao, pengguna_dao, lowongan_dao)
     lowongan_service = LowonganService(lowongan_dao)
     lamaran_service = LamaranService(lowongan_dao, lamaran_dao)
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Callable, Optional
 
 from dao.lowongan_dao import LowonganDAO
@@ -162,6 +163,29 @@ class LowonganDAOImpl(LowonganDAO):
             )
             conn.commit()
             return cursor.rowcount > 0
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            cursor.close()
+            conn.close()
+
+    def tutup_semua_by_perusahaan(self, id_perusahaan: int) -> int:
+        conn = self.__get_connection()
+        cursor = conn.cursor()
+        try:
+            cursor.execute(
+                "UPDATE lowongan SET STATUS = %s, tanggal_tutup = %s "
+                "WHERE id_perusahaan = %s AND STATUS = %s",
+                (
+                    StatusLowongan.DITUTUP.value,
+                    datetime.now(),
+                    id_perusahaan,
+                    StatusLowongan.TERBUKA.value,
+                ),
+            )
+            conn.commit()
+            return int(cursor.rowcount)
         except Exception:
             conn.rollback()
             raise

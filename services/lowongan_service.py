@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, Optional
 
 import mysql.connector
 
-from models.enums import StatusLowongan
+from models.enums import StatusLowongan, StatusVerifikasi
 
 if TYPE_CHECKING:
     from dao.lowongan_dao import LowonganDAO
@@ -50,6 +50,8 @@ class LowonganService:
         hasil: list[Lowongan] = []
         for loker in semua:
             if loker.status != StatusLowongan.TERBUKA:
+                continue
+            if loker.perusahaan.status_verifikasi != StatusVerifikasi.DISETUJUI:
                 continue
             if not loker.sesuai_kriteria(kriteria):
                 continue

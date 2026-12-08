@@ -189,6 +189,21 @@ class PerusahaanDAOImpl(PerusahaanDAO):
             cursor.close()
             conn.close()
 
+    def ada_pengajuan_pending(self, id_pemohon: int) -> bool:
+        conn = self.__get_connection()
+        cursor = conn.cursor()
+        try:
+            cursor.execute(
+                "SELECT COUNT(*) FROM pengajuan_perusahaan "
+                "WHERE id_pemohon = %s AND STATUS = 'DIAJUKAN'",
+                (id_pemohon,),
+            )
+            row = cursor.fetchone()
+            return bool(row and row[0] > 0)
+        finally:
+            cursor.close()
+            conn.close()
+
     def insert_pengajuan(self, pengajuan: PengajuanPerusahaan) -> PengajuanPerusahaan:
         conn = self.__get_connection()
         cursor = conn.cursor()

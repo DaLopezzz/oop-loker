@@ -275,7 +275,7 @@ Seluruh tipe data pada diagram menggunakan *type hinting* Python yang presisi da
 5. **`HRD "1" -- "0..*" Lowongan` (*Association*):** Satu `HRD` membuat dan mengelola nol hingga banyak `Lowongan` di perusahaannya (`Lowongan.__dibuat_oleh`).
 6. **`User "1" -- "0..*" Lamaran` (*Association*):** Satu `User` dapat mengajukan nol hingga banyak `Lamaran` (`Lamaran.__pelamar`).
 7. **`Lowongan "1" -- "0..*" Lamaran` (*Association*):** Satu `Lowongan` dapat menerima nol hingga banyak `Lamaran` (`Lamaran.__lowongan`).
-8. **`User "1" -- "0..*" PengajuanPerusahaan` (*Association*):** Satu `User` dapat mengajukan nol hingga banyak `PengajuanPerusahaan` (`PengajuanPerusahaan.__pemohon`).
+8. **`User "1" -- "0..*" PengajuanPerusahaan` (*Association*):** Satu `User` dapat memiliki riwayat nol hingga banyak `PengajuanPerusahaan` (`PengajuanPerusahaan.__pemohon`), namun dibatasi maksimal **1 pengajuan aktif berstatus `DIAJUKAN`** pada satu waktu dan tidak boleh diajukan lagi setelah dipromosikan menjadi `AdminPerusahaan` agar relasi 1:1 `Perusahaan -- AdminPerusahaan` tidak bertabrakan.
 9. **`AdminSistem "0..1" -- "0..*" PengajuanPerusahaan` (*Association*):** `AdminSistem` memverifikasi `PengajuanPerusahaan` (`__diverifikasi_oleh` bernilai `None` saat masih `DIAJUKAN`).
 10. **`PengajuanPerusahaan "0..1" ..> "0..1" Perusahaan` (*Dependency / Creation*):** Saat `PengajuanPerusahaan.setujui(admin)` dijalankan, method tersebut mengembalikan instans `Perusahaan` baru berstatus `DISETUJUI`.
 
@@ -589,11 +589,11 @@ Untuk melengkapi gambaran arsitektur berlapis aktual di kode program:
   * `AuthService`: `sign_up()`, `login()`, `logout()`, `ubah_profil_akun()`, `kelola_profil_user()`, `simpan_file_cv()` *(static)*, `unggah_cv_user()`.
   * `LowonganService`: `daftar_lowongan_global()`, `daftar_lowongan_perusahaan()`, `cari_lowongan(kriteria, lokasi, gaji_min)`, `buat_lowongan()`, `ubah_lowongan()`, `buka_lowongan()`, `tutup_lowongan()`.
   * `LamaranService`: `ajukan_lamaran()`, `daftar_lamaran_user()`, `detail_lamaran_user()`, `daftar_lamaran_perusahaan()`, `review_lamaran()`, `proses_keputusan()` *(memanggil `ReportGenerator.buat_laporan_keputusan()` lalu `LamaranDAOImpl.update_status()`)*.
-  * `VerifikasiService`: `ajukan_perusahaan()`, `daftar_pengajuan()`, `proses_verifikasi()` *(promosi `User` $\rightarrow$ `AdminPerusahaan` via `PenggunaDAOImpl.update(admin_pt)`)*, `daftar_pengguna()`, `ubah_status_pengguna()`, `hapus_pengguna()`, `daftar_perusahaan()`, `ubah_status_perusahaan()`, `kelola_profil_perusahaan()`, `buat_akun_hrd()`, `daftar_hrd_perusahaan()`, `_cari_hrd_perusahaan()`, `ubah_jabatan_hrd()`, `nonaktifkan_hrd()`.
+  * `VerifikasiService`: `ajukan_perusahaan()`, `daftar_pengajuan()`, `proses_verifikasi()` *(promosi `User` $\rightarrow$ `AdminPerusahaan` via `PenggunaDAOImpl.update(admin_pt)`)*, `daftar_pengguna()`, `ubah_status_pengguna()`, `hapus_pengguna()`, `daftar_perusahaan()`, `ubah_status_perusahaan()` *(otomatis menutup lowongan aktif jika status diubah ke selain `DISETUJUI`)*, `kelola_profil_perusahaan()`, `buat_akun_hrd()`, `daftar_hrd_perusahaan()`, `_cari_hrd_perusahaan()`, `ubah_jabatan_hrd()`, `nonaktifkan_hrd()`.
 * **DAO Layer (`dao/`):**
   * `PenggunaDAO` / `PenggunaDAOImpl`: `find_by_id()`, `find_by_email()`, `find_all()`, `insert()`, `update()`, `delete()`.
-  * `PerusahaanDAO` / `PerusahaanDAOImpl`: `find_by_id()`, `find_all()`, `insert_perusahaan()`, `update_perusahaan()`, `find_pengajuan_by_id()`, `find_all_pengajuan()`, `insert_pengajuan()`, `simpan_perusahaan_dan_pengajuan()`, `update_status_pengajuan()`.
-  * `LowonganDAO` / `LowonganDAOImpl`: `find_by_id()`, `find_all()`, `find_by_perusahaan()`, `insert()`, `update()`.
+  * `PerusahaanDAO` / `PerusahaanDAOImpl`: `find_by_id()`, `find_all()`, `insert_perusahaan()`, `update_perusahaan()`, `find_pengajuan_by_id()`, `find_all_pengajuan()`, `ada_pengajuan_pending()`, `insert_pengajuan()`, `simpan_perusahaan_dan_pengajuan()`, `update_status_pengajuan()`.
+  * `LowonganDAO` / `LowonganDAOImpl`: `find_by_id()`, `find_all()`, `find_by_perusahaan()`, `insert()`, `update()`, `tutup_semua_by_perusahaan()`.
   * `LamaranDAO` / `LamaranDAOImpl`: `find_by_id()`, `find_all()`, `find_by_user()`, `find_by_perusahaan()`, `cek_sudah_melamar()`, `insert()`, `update_status()`.
 * **Utility Layer (`util/`):**
   * `ReportGenerator` (`util/report_generator.py`): membuat PDF Surat Keputusan Hasil Seleksi Lamaran Kerja (`report/{safe_email}/laporan_lamaran_{id}_{nama}_{status}.pdf`) menggunakan `reportlab` lengkap dengan QR Code (`QR_TARGET_URL`).
@@ -660,6 +660,7 @@ package "services" {
     class VerifikasiService {
         - __perusahaan_dao : PerusahaanDAO
         - __pengguna_dao : PenggunaDAO
+        - __lowongan_dao : Optional<LowonganDAO>
         --
         + ajukan_perusahaan(user : User, nama : str, alamat : str, email : str, deskripsi : str) : tuple<bool, str>
         + daftar_pengajuan() : list<PengajuanPerusahaan>
@@ -706,6 +707,7 @@ package "dao" {
         + {abstract} update_perusahaan(perusahaan : Perusahaan) : bool
         + {abstract} find_pengajuan_by_id(id_pengajuan : int) : Optional<PengajuanPerusahaan>
         + {abstract} find_all_pengajuan() : list<PengajuanPerusahaan>
+        + {abstract} ada_pengajuan_pending(id_pemohon : int) : bool
         + {abstract} insert_pengajuan(pengajuan : PengajuanPerusahaan) : PengajuanPerusahaan
         + {abstract} simpan_perusahaan_dan_pengajuan(perusahaan : Perusahaan, pengajuan : PengajuanPerusahaan) : Perusahaan
         + {abstract} update_status_pengajuan(pengajuan : PengajuanPerusahaan) : bool
@@ -720,6 +722,7 @@ package "dao" {
         + update_perusahaan(perusahaan : Perusahaan) : bool
         + find_pengajuan_by_id(id_pengajuan : int) : Optional<PengajuanPerusahaan>
         + find_all_pengajuan() : list<PengajuanPerusahaan>
+        + ada_pengajuan_pending(id_pemohon : int) : bool
         + insert_pengajuan(pengajuan : PengajuanPerusahaan) : PengajuanPerusahaan
         + simpan_perusahaan_dan_pengajuan(perusahaan : Perusahaan, pengajuan : PengajuanPerusahaan) : Perusahaan
         + update_status_pengajuan(pengajuan : PengajuanPerusahaan) : bool
@@ -731,6 +734,7 @@ package "dao" {
         + {abstract} find_by_perusahaan(id_perusahaan : int) : list<Lowongan>
         + {abstract} insert(lowongan : Lowongan) : Lowongan
         + {abstract} update(lowongan : Lowongan) : bool
+        + {abstract} tutup_semua_by_perusahaan(id_perusahaan : int) : int
     }
 
     class LowonganDAOImpl {
@@ -741,6 +745,7 @@ package "dao" {
         + find_by_perusahaan(id_perusahaan : int) : list<Lowongan>
         + insert(lowongan : Lowongan) : Lowongan
         + update(lowongan : Lowongan) : bool
+        + tutup_semua_by_perusahaan(id_perusahaan : int) : int
     }
 
     abstract class LamaranDAO {
@@ -838,6 +843,7 @@ LamaranService --> LamaranDAO
 LamaranService ..> ReportGenerator
 VerifikasiService --> PerusahaanDAO
 VerifikasiService --> PenggunaDAO
+VerifikasiService --> LowonganDAO
 
 ' DAO -> DatabaseConnection
 PenggunaDAOImpl ..> DatabaseConnection

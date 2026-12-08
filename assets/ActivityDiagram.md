@@ -89,7 +89,7 @@ endif
 Diagram ini menjelaskan alur pengajuan pendaftaran perusahaan oleh `User` serta proses verifikasi oleh `AdminSistem`, termasuk promosi role `User` menjadi `AdminPerusahaan`:
 
 1. **Pengajuan Perusahaan (`User`):** `User` memilih menu *Ajukan Pendaftaran Perusahaan* dan mengisi `nama`, `alamat`, `email`, dan `deskripsi` perusahaan.
-2. **Pencatatan Pengajuan (`Sistem`):** `VerifikasiService.ajukan_perusahaan()` memvalidasi input dan menyimpan `PengajuanPerusahaan` dengan status awal `DIAJUKAN` melalui `PerusahaanDAOImpl.insert_pengajuan()`.
+2. **Validasi & Pencatatan Pengajuan (`Sistem`):** `VerifikasiService.ajukan_perusahaan()` memastikan role pemohon masih `USER`, belum memiliki pengajuan lain berstatus `DIAJUKAN` (`PerusahaanDAOImpl.ada_pengajuan_pending()`), lalu memvalidasi input dan menyimpan `PengajuanPerusahaan` dengan status awal `DIAJUKAN` melalui `PerusahaanDAOImpl.insert_pengajuan()`. Jika sudah ada pengajuan `DIAJUKAN`, pengajuan ganda langsung ditolak.
 3. **Pemeriksaan & Keputusan (`AdminSistem`):** `AdminSistem` membuka menu *Verifikasi Pengajuan Perusahaan*, memilih ID pengajuan, dan menentukan keputusan (`Disetujui` atau `Ditolak`):
    * **Jika `[Disetujui]`:** `AdminSistem.verifikasi_pengajuan()` memanggil `PengajuanPerusahaan.setujui()` untuk menghasilkan entitas `Perusahaan` berstatus `DISETUJUI`. `PerusahaanDAOImpl.simpan_perusahaan_dan_pengajuan()` menyimpan perusahaan dan memperbarui pengajuan dalam satu transaksi. Selanjutnya `VerifikasiService` membuat objek `AdminPerusahaan` dari data pemohon dan memanggil `PenggunaDAOImpl.update(admin_pt)` untuk memperbarui `role = 'ADMIN_PERUSAHAAN'` dan `id_perusahaan` tanpa menghapus data profil atau riwayat lamaran lama. Pada sesi login berikutnya, pemohon mengakses dashboard `AdminPerusahaan`.
    * **Jika `[Ditolak]`:** `AdminSistem` mengisi alasan penolakan (wajib tidak kosong), `PengajuanPerusahaan.tolak()` mengubah status menjadi `DITOLAK`, dan `PerusahaanDAOImpl.update_status_pengajuan()` menyimpannya ke database. Role pemohon tetap `USER`.
@@ -117,9 +117,10 @@ start
 :Mengirim pengajuan pendaftaran;
 
 |Sistem|
-:Validasi input & simpan PengajuanPerusahaan\nstatus DIAJUKAN ke MySQL;
+if (Role == USER & belum ada\npengajuan DIAJUKAN?) then ([Ya])
+    :Validasi input & simpan PengajuanPerusahaan\nstatus DIAJUKAN ke MySQL;
 
-|AdminSistem|
+    |AdminSistem|
 :Memeriksa daftar pengajuan\ndan memilih ID pengajuan;
 
 if (Pengajuan disetujui?) then ([Disetujui])
@@ -141,6 +142,11 @@ else ([Ditolak])
 
     |User|
     :Tetap menggunakan fitur\ndashboard User;
+    stop
+    endif
+else ([Tidak])
+    |Sistem|
+    :Tolak pengajuan ganda / role bukan USER;
     stop
 endif
 @enduml

@@ -27,3 +27,7 @@ class LowonganDAO(ABC):
     @abstractmethod
     def update(self, lowongan: Lowongan) -> bool:
         pass
+
+    @abstractmethod
+    def tutup_semua_by_perusahaan(self, id_perusahaan: int) -> int:
+        pass

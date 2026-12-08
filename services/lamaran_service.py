@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, Optional
 
 import mysql.connector
 
-from models.enums import StatusLowongan
+from models.enums import StatusLowongan, StatusVerifikasi
 from util.report_generator import ReportGenerator
 
 if TYPE_CHECKING:
@@ -32,6 +32,8 @@ class LamaranService:
             lowongan = self.__lowongan_dao.find_by_id(id_lowongan)
             if lowongan is None or lowongan.status != StatusLowongan.TERBUKA:
                 return False, "Lowongan tidak ditemukan atau sudah ditutup."
+            if lowongan.perusahaan.status_verifikasi != StatusVerifikasi.DISETUJUI:
+                return False, "Perusahaan penyedia lowongan sedang tidak aktif atau belum disetujui."
 
             if self.__lamaran_dao.cek_sudah_melamar(user.id_pengguna, id_lowongan):
                 return False, "Anda sudah pernah melamar pada lowongan ini."

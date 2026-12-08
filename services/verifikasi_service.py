@@ -5,13 +5,14 @@ from typing import TYPE_CHECKING, Optional
 import mysql.connector
 
 from models.admin_perusahaan import AdminPerusahaan
+from models.enums import StatusVerifikasi
 from models.hrd import HRD
 
 if TYPE_CHECKING:
+    from dao.lowongan_dao import LowonganDAO
     from dao.pengguna_dao import PenggunaDAO
     from dao.perusahaan_dao import PerusahaanDAO
     from models.admin_sistem import AdminSistem
-    from models.enums import StatusVerifikasi
     from models.pengajuan_perusahaan import PengajuanPerusahaan
     from models.pengguna import Pengguna
     from models.perusahaan import Perusahaan
@@ -21,12 +22,17 @@ if TYPE_CHECKING:
 # [RELASI: Dependency] VerifikasiService ..> AdminPerusahaan, HRD
 class VerifikasiService:
     def __init__(
-        self, perusahaan_dao: PerusahaanDAO, pengguna_dao: PenggunaDAO
+        self,
+        perusahaan_dao: PerusahaanDAO,
+        pengguna_dao: PenggunaDAO,
+        lowongan_dao: Optional[LowonganDAO] = None,
     ) -> None:
         # [RELASI: Association] VerifikasiService --> PerusahaanDAO
         self.__perusahaan_dao: PerusahaanDAO = perusahaan_dao
         # [RELASI: Association] VerifikasiService --> PenggunaDAO
         self.__pengguna_dao: PenggunaDAO = pengguna_dao
+        # [RELASI: Association] VerifikasiService --> LowonganDAO
+        self.__lowongan_dao: Optional[LowonganDAO] = lowongan_dao
 
     def ajukan_perusahaan(
         self,
@@ -37,6 +43,13 @@ class VerifikasiService:
         deskripsi: str,
     ) -> tuple[bool, str]:
         try:
+            if user.get_role() != "USER":
+                return False, "Hanya akun dengan role USER yang dapat mengajukan perusahaan."
+            if self.__perusahaan_dao.ada_pengajuan_pending(user.id_pengguna):
+                return (
+                    False,
+                    "Anda masih memiliki pengajuan perusahaan berstatus DIAJUKAN yang menunggu verifikasi.",
+                )
             pengajuan = user.ajukan_perusahaan(nama, alamat, email, deskripsi)
             saved = self.__perusahaan_dao.insert_pengajuan(pengajuan)
             return (
@@ -66,6 +79,16 @@ class VerifikasiService:
             pengajuan = self.__perusahaan_dao.find_pengajuan_by_id(id_pengajuan)
             if pengajuan is None:
                 return False, "Pengajuan perusahaan tidak ditemukan."
+
+            if disetujui:
+                pemohon_terkini = self.__pengguna_dao.find_by_id(
+                    pengajuan.pemohon.id_pengguna
+                )
+                if pemohon_terkini is not None and pemohon_terkini.get_role() != "USER":
+                    return (
+                        False,
+                        f"Pemohon '{pemohon_terkini.nama}' sudah memiliki role {pemohon_terkini.get_role()} dan tidak dapat dipromosikan lagi.",
+                    )
 
             perusahaan_baru = admin.verifikasi_pengajuan(pengajuan, disetujui, alasan)
 
@@ -150,6 +173,16 @@ class VerifikasiService:
                 return False, "Perusahaan tidak ditemukan."
             admin.kelola_perusahaan(perusahaan, status)
             self.__perusahaan_dao.update_perusahaan(perusahaan)
+            if status != StatusVerifikasi.DISETUJUI and self.__lowongan_dao is not None:
+                jumlah_ditutup = self.__lowongan_dao.tutup_semua_by_perusahaan(
+                    id_perusahaan
+                )
+                if jumlah_ditutup > 0:
+                    return (
+                        True,
+                        f"Status perusahaan '{perusahaan.nama}' diubah menjadi {status.value} "
+                        f"dan {jumlah_ditutup} lowongan aktif otomatis DITUTUP.",
+                    )
             return True, f"Status perusahaan '{perusahaan.nama}' diubah menjadi {status.value}."
         except mysql.connector.Error as exc:
             return False, f"Gagal memperbarui perusahaan di database: {exc}"

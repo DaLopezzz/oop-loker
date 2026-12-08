@@ -227,7 +227,7 @@ deactivate ui
 1. **AdminSistem** memeriksa pengajuan pendaftaran perusahaan yang masuk dan memilih keputusan (`disetujui = True` atau `False`) beserta `alasan` (jika menolak) melalui `:MainApp`.
 2. `:MainApp` memanggil `VerifikasiService.proses_verifikasi(admin, id_pengajuan, disetujui, alasan)`.
 3. `:VerifikasiService` mengambil data pengajuan melalui `PerusahaanDAOImpl.find_pengajuan_by_id(id_pengajuan)`. Jika tidak ditemukan, proses mengembalikan `(False, "Pengajuan perusahaan tidak ditemukan.")`.
-4. `:VerifikasiService` memanggil `admin.verifikasi_pengajuan(pengajuan, disetujui, alasan)`:
+4. `:VerifikasiService` memverifikasi bahwa role terkini pemohon di database (`PenggunaDAOImpl.find_by_id()`) masih `USER` (mencegah promosi ganda), lalu memanggil `admin.verifikasi_pengajuan(pengajuan, disetujui, alasan)`:
    * **Jika disetujui (`disetujui == True`):**
      * `AdminSistem` memanggil `pengajuan.setujui(admin)` yang mengubah status pengajuan menjadi `DISETUJUI` dan mengembalikan instans `Perusahaan` baru berstatus `DISETUJUI`.
      * `PerusahaanDAOImpl.simpan_perusahaan_dan_pengajuan(perusahaan_baru, pengajuan)` menyimpan baris `perusahaan` baru dan memperbarui baris `pengajuan_perusahaan` dalam satu transaksi database.

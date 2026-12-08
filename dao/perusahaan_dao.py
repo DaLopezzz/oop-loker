@@ -34,6 +34,10 @@ class PerusahaanDAO(ABC):
         pass
 
     @abstractmethod
+    def ada_pengajuan_pending(self, id_pemohon: int) -> bool:
+        pass
+
+    @abstractmethod
     def insert_pengajuan(self, pengajuan: PengajuanPerusahaan) -> PengajuanPerusahaan:
         pass
 
