@@ -150,7 +150,7 @@ Seluruh diagram arsitektur di bawah ini disinkronkan **100% terhadap implementas
 
 ### 🧩 Use Case Diagram
 
-Memodelkan interaksi **4 Aktor** (`User`, `AdminPerusahaan`, `HRD`, dan `AdminSistem`) dalam sistem **GET A JOB**, termasuk pencarian lowongan (`keyword`, `lokasi`, `gaji_min`), pengajuan lamaran, pembuatan laporan PDF otomatis oleh `ReportGenerator`, serta verifikasi pengajuan perusahaan.
+Memodelkan interaksi **4 Aktor** (`User`, `AdminPerusahaan`, `HRD`, dan `AdminSistem`) dalam sistem **GET A JOB**, termasuk pencarian lowongan (`keyword`, `lokasi`, `gaji_min`), pengajuan lamaran, pengajuan perusahaan (maks. 1 pengajuan berstatus `DIAJUKAN`), penutupan lowongan aktif otomatis saat status perusahaan dicabut, pembuatan laporan PDF otomatis oleh `ReportGenerator`, serta verifikasi pengajuan perusahaan.
 
 ![Use Case Diagram](assets/diagrams/usecase.webp)
 
@@ -158,7 +158,7 @@ Memodelkan interaksi **4 Aktor** (`User`, `AdminPerusahaan`, `HRD`, dan `AdminSi
 
 ### 🏛️ Class Diagram
 
-Memodelkan struktur kelas domain (`models/`), enkapsulasi atribut (`report_path`, `cv_path`, rentang gaji, status terkunci), *enum* status sistem, relasi serta *multiplicity* antar-entitas (termasuk `Perusahaan "1" o-- "0..*" HRD`), catatan bahwa `catatan_hrd` bersifat *in-memory* ke PDF tanpa persistensi DB, dan lapisan `services/`, `dao/`, serta `util/`.
+Memodelkan struktur kelas domain (`models/`), enkapsulasi atribut (`report_path`, `cv_path`, rentang gaji, status terkunci), *enum* status sistem, relasi serta *multiplicity* antar-entitas (termasuk `Perusahaan "1" o-- "0..*" HRD`), catatan bahwa `catatan_hrd` bersifat *in-memory* ke PDF tanpa persistensi DB, serta lapisan `services/` (termasuk `VerifikasiService --> LowonganDAO`), `dao/`, dan `util/`.
 
 ![Class Diagram](assets/diagrams/class.webp)
 
@@ -169,7 +169,7 @@ Memodelkan struktur kelas domain (`models/`), enkapsulasi atribut (`report_path`
 Menggambarkan urutan interaksi dinamis antar-objek pada **3 skenario utama**:
 1. Pengajuan Lamaran Pekerjaan oleh `User` (`LamaranService.ajukan_lamaran`).
 2. Seleksi, Keputusan Status Lamaran, dan Pembuatan PDF oleh `HRD` (`LamaranService.proses_keputusan` + `ReportGenerator.buat_laporan_keputusan` + `LamaranDAOImpl.update_status` yang hanya mempersist `STATUS` & `report_path`).
-3. Verifikasi Pengajuan Perusahaan oleh `AdminSistem` (`VerifikasiService.proses_verifikasi` + promosi `User` $\rightarrow$ `AdminPerusahaan` melalui `PenggunaDAOImpl.update(admin_pt)`).
+3. Verifikasi Pengajuan Perusahaan oleh `AdminSistem` (`VerifikasiService.proses_verifikasi` dengan validasi role terkini `USER` + promosi `User` $\rightarrow$ `AdminPerusahaan` melalui `PenggunaDAOImpl.update(admin_pt)`).
 
 ![Sequence Diagram](assets/diagrams/sequence.webp)
 
@@ -177,7 +177,7 @@ Menggambarkan urutan interaksi dinamis antar-objek pada **3 skenario utama**:
 
 ### ⚡ Activity Diagram
 
-Memodelkan alur kerja (*workflow*) proses bisnis sistem lengkap dengan *swimlane* antar aktor, *decision node*, pembuatan laporan PDF `ReportGenerator`, promosi role `User` $\rightarrow$ `AdminPerusahaan` via `PenggunaDAOImpl.update(admin_pt)`, serta pengelolaan akun HRD dan publikasi lowongan.
+Memodelkan alur kerja (*workflow*) proses bisnis sistem lengkap dengan *swimlane* antar aktor, *decision node* (termasuk guard role `USER` & pengecekan `ada_pengajuan_pending()` serta penutupan lowongan aktif saat status perusahaan dicabut), pembuatan laporan PDF `ReportGenerator`, promosi role `User` $\rightarrow$ `AdminPerusahaan` via `PenggunaDAOImpl.update(admin_pt)`, serta pengelolaan akun HRD dan publikasi lowongan.
 
 ![Activity Diagram](assets/diagrams/activity.webp)
 
