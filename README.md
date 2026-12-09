@@ -23,12 +23,13 @@
 - **Library Eksternal** (wajib diinstal via `pip`):
   - `mysql-connector-python` — driver koneksi Python ke database MySQL
   - `reportlab` — generator dokumen PDF Surat Keputusan Hasil Seleksi Lamaran Kerja beserta QR Code pada [`util/report_generator.py`](util/report_generator.py)
+  - `rich` — rendering tabel & panel CLI interaktif untuk daftar lowongan dan pantau status lamaran pada [`util/cli_theme.py`](util/cli_theme.py)
 - **Library Bawaan Python (*Standard Library*)** (sudah tersedia otomatis, tidak perlu instalasi):
   - `abc`, `builtins`, `colorsys`, `datetime`, `enum`, `hashlib`, `os`, `re`, `shutil`, `subprocess`, `sys`, `threading`, `time`, `typing`, `xml.sax.saxutils`, serta `tkinter` *(opsional untuk file dialog unggah CV, dengan fallback input path manual di terminal)*
 
 Instalasi library eksternal:
 ```bash
-pip install mysql-connector-python reportlab
+pip install mysql-connector-python reportlab rich
 ```
 
 ### 2. Konfigurasi Database

@@ -404,12 +404,9 @@ def _jalankan_dashboard_user(
                 CLITheme.info("Tidak ada lowongan terbuka yang sesuai kriteria.")
                 CLITheme.jeda()
                 continue
-            CLITheme.section(f"Hasil Pencarian ({len(hasil)} lowongan)", role)
-            for l in hasil:
-                print(
-                    f"  [{l.id_lowongan}] {l.posisi} - {l.perusahaan.nama} | {l.lokasi} | "
-                    f"Rp{l.gaji_min:,.0f} - Rp{l.gaji_max:,.0f} | {CLITheme.status_badge(l.status.value)}"
-                )
+            CLITheme.tabel_lowongan(
+                hasil, judul=f"Hasil Pencarian Lowongan ({len(hasil)} ditemukan)"
+            )
             if CLITheme.input("\nLamar salah satu lowongan? (y/n): ").strip().lower() == "y":
                 id_loker = _input_int("Masukkan ID Lowongan: ")
                 if id_loker is not None:
@@ -480,18 +477,13 @@ def _jalankan_dashboard_user(
 
         elif pilihan == "4":
             CLITheme.clear()
-            CLITheme.section("Pantau Status Lamaran Saya", role)
             daftar = lamaran_service.daftar_lamaran_user(user.id_pengguna)
             if not daftar:
+                CLITheme.section("Pantau Status Lamaran Saya", role)
                 CLITheme.info("Anda belum memiliki riwayat lamaran.")
                 CLITheme.jeda()
                 continue
-            for lm in daftar:
-                info_pdf = " | [Laporan PDF Tersedia]" if lm.report_path else ""
-                print(
-                    f"  [{lm.id_lamaran}] {lm.lowongan.posisi} - "
-                    f"{lm.lowongan.perusahaan.nama} | {CLITheme.status_badge(lm.status.value)}{info_pdf}"
-                )
+            CLITheme.tabel_lamaran_user(daftar)
             id_lm = _input_int(
                 "\nMasukkan ID Lamaran untuk melihat detail & laporan (0 kembali): "
             )
@@ -507,7 +499,7 @@ def _jalankan_dashboard_user(
             loker = lm_det.lowongan
             pt = loker.perusahaan
             CLITheme.clear()
-            CLITheme.kartu(
+            CLITheme.panel_detail(
                 "Detail Lamaran Pekerjaan",
                 [
                     ("ID Lamaran", str(lm_det.id_lamaran)),
@@ -518,7 +510,7 @@ def _jalankan_dashboard_user(
                     ("Rentang Gaji", f"Rp{loker.gaji_min:,.0f} - Rp{loker.gaji_max:,.0f}"),
                     ("HRD Penanggung", f"{loker.dibuat_oleh.nama} ({loker.dibuat_oleh.jabatan})"),
                     ("Tanggal Lamar", str(lm_det.tanggal_lamaran)),
-                    ("Status", CLITheme.status_badge(lm_det.status.value)),
+                    ("Status", CLITheme._rich_status(lm_det.status.value)),
                     (
                         "Catatan / Alasan",
                         lm_det.catatan_hrd
@@ -529,7 +521,7 @@ def _jalankan_dashboard_user(
                         lm_det.report_path or "Belum tersedia (menunggu tinjauan HRD)",
                     ),
                 ],
-                role=role,
+                border_style="green",
             )
             if lm_det.report_path:
                 if (
