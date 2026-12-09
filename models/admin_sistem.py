@@ -66,9 +66,10 @@ class AdminSistem(Pengguna):
             ],
             role=self.get_role(),
         )
-        CLITheme.menu_opsi("1", "Verifikasi Pengajuan Perusahaan", self.get_role())
-        CLITheme.menu_opsi("2", "Kelola Akun Pengguna", self.get_role())
-        CLITheme.menu_opsi("3", "Kelola Status Perusahaan", self.get_role())
-        CLITheme.menu_opsi("4", "Pantau Lowongan Global", self.get_role())
-        CLITheme.menu_opsi("5", "Ubah Profil & Password Akun", self.get_role())
-        CLITheme.menu_opsi("0", "Logout", self.get_role())
+        if not CLITheme._is_interactive():
+            CLITheme.menu_opsi("1", "Verifikasi Pengajuan Perusahaan", self.get_role())
+            CLITheme.menu_opsi("2", "Kelola Akun Pengguna", self.get_role())
+            CLITheme.menu_opsi("3", "Kelola Status Perusahaan", self.get_role())
+            CLITheme.menu_opsi("4", "Pantau Lowongan Global", self.get_role())
+            CLITheme.menu_opsi("5", "Ubah Profil & Password Akun", self.get_role())
+            CLITheme.menu_opsi("0", "Logout", self.get_role())

@@ -76,8 +76,9 @@ class AdminPerusahaan(Pengguna):
             ],
             role=self.get_role(),
         )
-        CLITheme.menu_opsi("1", "Lihat & Kelola Profil Perusahaan", self.get_role())
-        CLITheme.menu_opsi("2", "Buat Akun HRD", self.get_role())
-        CLITheme.menu_opsi("3", "Kelola Akun HRD (Daftar / Ubah Jabatan / Nonaktifkan)", self.get_role())
-        CLITheme.menu_opsi("4", "Ubah Profil & Password Akun", self.get_role())
-        CLITheme.menu_opsi("0", "Logout", self.get_role())
+        if not CLITheme._is_interactive():
+            CLITheme.menu_opsi("1", "Lihat & Kelola Profil Perusahaan", self.get_role())
+            CLITheme.menu_opsi("2", "Buat Akun HRD", self.get_role())
+            CLITheme.menu_opsi("3", "Kelola Akun HRD (Daftar / Ubah Jabatan / Nonaktifkan)", self.get_role())
+            CLITheme.menu_opsi("4", "Ubah Profil & Password Akun", self.get_role())
+            CLITheme.menu_opsi("0", "Logout", self.get_role())

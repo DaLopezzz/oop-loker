@@ -11,6 +11,17 @@ import time
 from io import StringIO
 from typing import TYPE_CHECKING
 
+import questionary
+from prompt_toolkit.application import Application
+from prompt_toolkit.auto_suggest import AutoSuggest, Suggestion
+from prompt_toolkit.completion import Completer, Completion
+from prompt_toolkit.formatted_text import FormattedText
+from prompt_toolkit.key_binding import KeyBindings
+from prompt_toolkit.layout import Layout
+from prompt_toolkit.layout.containers import Window
+from prompt_toolkit.layout.controls import FormattedTextControl
+from prompt_toolkit.shortcuts import CompleteStyle, prompt as pt_prompt
+from prompt_toolkit.styles import Style as PTStyle
 from rich import box
 from rich.console import Console
 from rich.panel import Panel
@@ -23,6 +34,68 @@ if TYPE_CHECKING:
 # Aktifkan dukungan ANSI escape sequence pada terminal Windows
 if os.name == "nt":
     os.system("")
+
+
+class _SaranCompleter(Completer):
+    """Completer dengan prioritas awalan, lalu kecocokan tengah & metadata lowongan."""
+
+    def __init__(self, daftar_saran: list[tuple[str, str, str]]) -> None:
+        self._daftar_saran = daftar_saran
+
+    def get_completions(self, document, complete_event):
+        sebelum_kursor = document.text_before_cursor
+        kata = sebelum_kursor.strip().lower()
+        start_pos = -len(sebelum_kursor)
+
+        if not kata:
+            if not complete_event.completion_requested:
+                return
+            for nilai, ket, _ in self._daftar_saran[:10]:
+                yield Completion(
+                    nilai,
+                    start_position=start_pos,
+                    display=nilai,
+                    display_meta=ket,
+                )
+            return
+
+        awalan: list[tuple[str, str]] = []
+        tengah: list[tuple[str, str]] = []
+        konteks: list[tuple[str, str]] = []
+
+        for nilai, ket, teks_cari in self._daftar_saran:
+            nilai_low = nilai.lower()
+            if nilai_low.startswith(kata):
+                awalan.append((nilai, ket))
+            elif kata in nilai_low:
+                tengah.append((nilai, ket))
+            elif kata in teks_cari.lower():
+                konteks.append((nilai, ket))
+
+        for nilai, ket in awalan + tengah + konteks:
+            yield Completion(
+                nilai,
+                start_position=start_pos,
+                display=nilai,
+                display_meta=ket,
+            )
+
+
+class _SaranAutoSuggest(AutoSuggest):
+    """Menampilkan teks bayangan (ghost text) untuk saran awalan yang cocok."""
+
+    def __init__(self, daftar_saran: list[tuple[str, str, str]]) -> None:
+        self._daftar_saran = daftar_saran
+
+    def get_suggestion(self, buffer, document):
+        teks = document.text
+        if not teks or not document.is_cursor_at_the_end:
+            return None
+        teks_low = teks.lower()
+        for nilai, _, _ in self._daftar_saran:
+            if nilai.lower().startswith(teks_low) and len(nilai) > len(teks):
+                return Suggestion(nilai[len(teks):])
+        return None
 
 
 class CLITheme:
@@ -57,6 +130,14 @@ class CLITheme:
     )
     BORDER_COLOR_A = (89, 181, 247)   # #59B5F7
     BORDER_COLOR_B = (255, 19, 240)   # #FF13F0
+    MENU_POINTER = "⚡"
+    ROLE_HEX = {
+        "ADMIN_SISTEM": "#EF4444",
+        "ADMIN_PERUSAHAAN": "#3B82F6",
+        "HRD": "#A855F7",
+        "USER": "#22C55E",
+        "GUEST": "#59B5F7",
+    }
     _BORDER_CHARS = frozenset("─│┌┐└┘├┤┬┴┼╭╮╰╯")
     _ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
     _rgb_phase = 0.0
@@ -191,6 +272,59 @@ class CLITheme:
             worker.join(timeout=0.2)
             cls._catat_baris(1)
 
+    @classmethod
+    def input_dengan_saran(
+        cls,
+        pesan: str,
+        daftar_saran: list[tuple[str, str, str]],
+        role: str = "GUEST",
+        placeholder: str = "kosongkan = semua",
+    ) -> str:
+        """Membaca input teks dengan dropdown saran otomatis saat mengetik."""
+        if not cls._is_interactive():
+            return cls.input(f"{pesan} ({placeholder}): ").strip()
+
+        accent = cls.ROLE_HEX.get(role, "#59B5F7")
+        style = PTStyle.from_dict(
+            {
+                "prompt": f"fg:{accent} bold",
+                "placeholder": "fg:#64748B italic",
+                "completion-menu": "bg:#1E1B4B fg:#E2E8F0",
+                "completion-menu.completion.current": "bg:#5B21B6 fg:#FFFFFF bold",
+                "completion-menu.meta.completion": "bg:#1E1B4B fg:#94A3B8",
+                "completion-menu.meta.completion.current": "bg:#5B21B6 fg:#FF13F0",
+                "scrollbar.background": "bg:#1E1B4B",
+                "scrollbar.button": "bg:#59B5F7",
+                "bottom-toolbar": "bg:#0F172A fg:#94A3B8",
+            }
+        )
+        hasil = pt_prompt(
+            FormattedText(
+                [("fg:#FF13F0 bold", "◆ "), (f"fg:{accent} bold", f"{pesan}: ")]
+            ),
+            completer=_SaranCompleter(daftar_saran),
+            auto_suggest=_SaranAutoSuggest(daftar_saran),
+            complete_while_typing=True,
+            complete_style=CompleteStyle.COLUMN,
+            reserve_space_for_menu=6 if daftar_saran else 0,
+            placeholder=FormattedText([("class:placeholder", f"({placeholder})")]),
+            bottom_toolbar=(
+                FormattedText(
+                    [
+                        (
+                            "fg:#94A3B8 italic",
+                            " ✦ Ketik untuk saran otomatis • ↓/Tab pilih • → lengkapi • Enter lanjut",
+                        )
+                    ]
+                )
+                if daftar_saran
+                else None
+            ),
+            style=style,
+        )
+        cls._catat_baris(1)
+        return hasil.strip()
+
     @staticmethod
     def _hapus_layar_penuh() -> None:
         """Bersihkan layar aktif beserta scrollback buffer agar riwayat lama tidak menumpuk."""
@@ -260,7 +394,11 @@ class CLITheme:
         lebar = max([len(judul)] + [len(b) for b in info_baris] + [54]) + 4
         garis = "═" * lebar
         print(f"\n{warna}{cls.BOLD}╔{garis}╗{cls.RESET}")
-        print(f"{warna}{cls.BOLD}║  {judul.ljust(lebar - 2)}║{cls.RESET}")
+        biru = "\033[38;2;89;181;247m"
+        pink = "\033[38;2;255;19;240m"
+        judul_styled = f"{pink}{cls.BOLD}✦{cls.RESET} {biru}{cls.BOLD}{judul}{cls.RESET} {pink}{cls.BOLD}✦{cls.RESET}"
+        pad_judul = max(0, lebar - 2 - (len(judul) + 4))
+        print(f"{warna}{cls.BOLD}║  {judul_styled}{' ' * pad_judul}{warna}{cls.BOLD}║{cls.RESET}")
         print(f"{warna}╠{garis}╣{cls.RESET}")
         for baris in info_baris:
             print(
@@ -277,11 +415,132 @@ class CLITheme:
             print(f"  {warna}{cls.BOLD}[{nomor}]{cls.RESET} {teks}")
 
     @classmethod
+    def pilih_menu(
+        cls,
+        pesan: str,
+        opsi: list[tuple[str, str]],
+        role: str = "GUEST",
+        pointer: str | None = None,
+        tampilkan_opsi_fallback: bool = True,
+    ) -> str:
+        """Tampilkan menu interaktif berbasis arrow key (Questionary) dengan pointer kustom."""
+        if not cls._is_interactive():
+            if tampilkan_opsi_fallback:
+                for kode, label in opsi:
+                    cls.menu_opsi(kode, label, role)
+            return cls.input(f"\n{pesan}: ").strip()
+
+        accent = cls.ROLE_HEX.get(role, "#59B5F7")
+        style = PTStyle.from_dict(
+            {
+                "qmark": f"fg:#FF13F0 bold",
+                "question": f"fg:{accent} bold",
+                "pointer": "fg:#FF13F0 bold",
+                "highlighted": f"fg:{accent} bold",
+                "selected": "fg:#59B5F7 bold",
+                "instruction": "fg:#94A3B8 italic",
+                "answer": f"fg:{accent} bold",
+            }
+        )
+        choices = [
+            questionary.Choice(title=label, value=kode) for kode, label in opsi
+        ]
+        hasil = questionary.select(
+            pesan,
+            choices=choices,
+            pointer=pointer or cls.MENU_POINTER,
+            qmark="◆",
+            instruction="(Gunakan ↑/↓ lalu Enter)",
+            style=style,
+        ).ask()
+        if hasil is None:
+            return "0"
+        return str(hasil)
+
+    @classmethod
+    def konfirmasi_panah(
+        cls,
+        pesan: str,
+        role: str = "GUEST",
+        default: bool = True,
+        label_ya: str = "Ya",
+        label_tidak: str = "Tidak",
+    ) -> bool:
+        """Konfirmasi horizontal kiri/kanan (←/→) dengan pointer ⚡."""
+        if not cls._is_interactive():
+            jawab = cls.input(f"\n{pesan} (y/n): ").strip().lower()
+            return jawab == "y"
+
+        accent = cls.ROLE_HEX.get(role, "#59B5F7")
+        dipilih = [default]
+        kb = KeyBindings()
+
+        @kb.add("left")
+        @kb.add("a")
+        @kb.add("y")
+        def _pilih_ya(event) -> None:
+            dipilih[0] = True
+
+        @kb.add("right")
+        @kb.add("d")
+        @kb.add("n")
+        def _pilih_tidak(event) -> None:
+            dipilih[0] = False
+
+        @kb.add("tab")
+        def _toggle(event) -> None:
+            dipilih[0] = not dipilih[0]
+
+        @kb.add("enter")
+        def _submit(event) -> None:
+            event.app.exit(result=dipilih[0])
+
+        @kb.add("c-c")
+        @kb.add("escape")
+        def _batal(event) -> None:
+            event.app.exit(result=False)
+
+        def _render_teks() -> FormattedText:
+            ptr = cls.MENU_POINTER
+            ya_part = (
+                ("fg:#FF13F0 bold", f" {ptr} [ {label_ya} ] ")
+                if dipilih[0]
+                else ("fg:#94A3B8", f"   {label_ya}   ")
+            )
+            tidak_part = (
+                ("fg:#FF13F0 bold", f" {ptr} [ {label_tidak} ] ")
+                if not dipilih[0]
+                else ("fg:#94A3B8", f"   {label_tidak}   ")
+            )
+            return FormattedText(
+                [
+                    ("fg:#FF13F0 bold", "◆ "),
+                    (f"fg:{accent} bold", f"{pesan}  "),
+                    ya_part,
+                    ("fg:#475569", " │ "),
+                    tidak_part,
+                    ("fg:#94A3B8 italic", "  (←/→ lalu Enter)"),
+                ]
+            )
+
+        app = Application(
+            layout=Layout(Window(FormattedTextControl(_render_teks), height=1)),
+            key_bindings=kb,
+            full_screen=False,
+        )
+        print()
+        hasil = bool(app.run())
+        cls._catat_baris(2)
+        return hasil
+
+    @classmethod
     def section(cls, judul: str, role: str = "GUEST", subjudul: str = "") -> None:
-        warna = cls.warna_role(role)
-        print(f"\n{warna}{cls.BOLD}── {judul} {'─' * max(4, 50 - len(judul))}{cls.RESET}")
+        biru = "\033[38;2;89;181;247m"
+        pink = "\033[38;2;255;19;240m"
+        print(f"\n{pink}{cls.BOLD}✦{cls.RESET} {biru}{cls.BOLD}{judul}{cls.RESET} {pink}{cls.BOLD}✦{cls.RESET}")
+        print(f"{biru}{'─' * max(24, len(judul) + 6)}{cls.RESET}")
         if subjudul:
-            print(f"{cls.DIM}   {subjudul}{cls.RESET}")
+            print(f"{cls.DIM}  {subjudul}{cls.RESET}")
 
     @classmethod
     def kartu(cls, judul: str, baris: list[tuple[str, str]], role: str = "GUEST") -> None:
@@ -334,10 +593,13 @@ class CLITheme:
         return f"[bold yellow]{status}[/]"
 
     @classmethod
-    def tabel_lowongan(
-        cls, daftar_lowongan: list[Lowongan], judul: str = "Daftar Lowongan Tersedia"
+    def _tampilkan_tabel(
+        cls,
+        judul: str,
+        kolom: list[dict],
+        baris_data: list[tuple[str, ...]],
     ) -> None:
-        """Tampilkan daftar lowongan pekerjaan dalam tabel Rich dengan garis animasi #59B5F7 <-> #FF13F0."""
+        """Helper bersama untuk merender tabel Rich dengan header bold & border animasi #59B5F7 <-> #FF13F0."""
         table = Table(
             title=f"[bold #FF13F0]✦[/] [bold #59B5F7]{judul}[/] [bold #FF13F0]✦[/]",
             box=box.ROUNDED,
@@ -345,23 +607,10 @@ class CLITheme:
             show_lines=True,
             expand=False,
         )
-        table.add_column("ID", justify="center", style="bold cyan", no_wrap=True)
-        table.add_column("POSISI", style="bold white")
-        table.add_column("PERUSAHAAN", style="white")
-        table.add_column("LOKASI", style="cyan")
-        table.add_column("RENTANG GAJI", justify="right", style="bright_green", no_wrap=True)
-        table.add_column("STATUS", justify="center", no_wrap=True)
-
-        for l in daftar_lowongan:
-            gaji = f"Rp{l.gaji_min:,.0f} - Rp{l.gaji_max:,.0f}"
-            table.add_row(
-                str(l.id_lowongan),
-                l.posisi,
-                l.perusahaan.nama,
-                l.lokasi,
-                gaji,
-                cls._rich_status(l.status.value),
-            )
+        for col in kolom:
+            table.add_column(**col)
+        for row in baris_data:
+            table.add_row(*row)
         raw_lines = cls._render_rich_lines(table)
         colored_lines = cls._warnai_garis_tabel(raw_lines, cls._rgb_phase)
         print()
@@ -369,24 +618,49 @@ class CLITheme:
         cls._anim_box = {"lines": raw_lines, "lines_below": 0}
 
     @classmethod
+    def tabel_lowongan(
+        cls,
+        daftar_lowongan: list[Lowongan],
+        judul: str = "Daftar Lowongan Tersedia",
+        tampilkan_perusahaan: bool = True,
+    ) -> None:
+        """Tampilkan daftar lowongan pekerjaan dalam tabel Rich dengan garis animasi #59B5F7 <-> #FF13F0."""
+        kolom = [
+            {"header": "ID", "justify": "center", "style": "bold cyan", "no_wrap": True},
+            {"header": "POSISI", "style": "bold white"},
+        ]
+        if tampilkan_perusahaan:
+            kolom.append({"header": "PERUSAHAAN", "style": "white"})
+        kolom.extend(
+            [
+                {"header": "LOKASI", "style": "cyan"},
+                {"header": "RENTANG GAJI", "justify": "right", "style": "bright_green", "no_wrap": True},
+                {"header": "STATUS", "justify": "center", "no_wrap": True},
+            ]
+        )
+        baris: list[tuple[str, ...]] = []
+        for l in daftar_lowongan:
+            gaji = f"Rp{l.gaji_min:,.0f} - Rp{l.gaji_max:,.0f}"
+            if tampilkan_perusahaan:
+                baris.append((str(l.id_lowongan), l.posisi, l.perusahaan.nama, l.lokasi, gaji, cls._rich_status(l.status.value)))
+            else:
+                baris.append((str(l.id_lowongan), l.posisi, l.lokasi, gaji, cls._rich_status(l.status.value)))
+        cls._tampilkan_tabel(judul, kolom, baris)
+
+    @classmethod
     def tabel_lamaran_user(
         cls, daftar_lamaran: list[Lamaran], judul: str = "Riwayat & Status Lamaran Saya"
     ) -> None:
         """Tampilkan daftar lamaran user dalam tabel Rich dengan garis animasi #59B5F7 <-> #FF13F0."""
-        table = Table(
-            title=f"[bold #FF13F0]✦[/] [bold #59B5F7]{judul}[/] [bold #FF13F0]✦[/]",
-            box=box.ROUNDED,
-            header_style="bold bright_white on #5B21B6",
-            show_lines=True,
-            expand=False,
-        )
-        table.add_column("ID", justify="center", style="bold cyan", no_wrap=True)
-        table.add_column("POSISI", style="bold white")
-        table.add_column("PERUSAHAAN", style="white")
-        table.add_column("TANGGAL LAMAR", style="dim white", no_wrap=True)
-        table.add_column("STATUS", justify="center", no_wrap=True)
-        table.add_column("LAPORAN PDF", justify="center", no_wrap=True)
-
+        kolom = [
+            {"header": "ID", "justify": "center", "style": "bold cyan", "no_wrap": True},
+            {"header": "POSISI", "style": "bold white"},
+            {"header": "PERUSAHAAN", "style": "white"},
+            {"header": "TANGGAL LAMAR", "style": "dim white", "no_wrap": True},
+            {"header": "STATUS", "justify": "center", "no_wrap": True},
+            {"header": "LAPORAN PDF", "justify": "center", "no_wrap": True},
+        ]
+        baris: list[tuple[str, ...]] = []
         for lm in daftar_lamaran:
             pdf_badge = (
                 "[bold green]✔ Tersedia[/]"
@@ -398,19 +672,95 @@ class CLITheme:
                 if hasattr(lm.tanggal_lamaran, "strftime")
                 else str(lm.tanggal_lamaran)[:16]
             )
-            table.add_row(
-                str(lm.id_lamaran),
-                lm.lowongan.posisi,
-                lm.lowongan.perusahaan.nama,
-                tgl,
-                cls._rich_status(lm.status.value),
-                pdf_badge,
+            baris.append((str(lm.id_lamaran), lm.lowongan.posisi, lm.lowongan.perusahaan.nama, tgl, cls._rich_status(lm.status.value), pdf_badge))
+        cls._tampilkan_tabel(judul, kolom, baris)
+
+    @classmethod
+    def tabel_lamaran_hrd(
+        cls, daftar_lamaran: list[Lamaran], judul: str = "Daftar Lamaran Masuk"
+    ) -> None:
+        """Tampilkan daftar lamaran masuk untuk HRD dalam tabel Rich."""
+        kolom = [
+            {"header": "ID", "justify": "center", "style": "bold cyan", "no_wrap": True},
+            {"header": "POSISI", "style": "bold white"},
+            {"header": "PELAMAR", "style": "white"},
+            {"header": "EMAIL PELAMAR", "style": "cyan"},
+            {"header": "TANGGAL", "style": "dim white", "no_wrap": True},
+            {"header": "STATUS", "justify": "center", "no_wrap": True},
+        ]
+        baris: list[tuple[str, ...]] = []
+        for lm in daftar_lamaran:
+            tgl = (
+                lm.tanggal_lamaran.strftime("%Y-%m-%d %H:%M")
+                if hasattr(lm.tanggal_lamaran, "strftime")
+                else str(lm.tanggal_lamaran)[:16]
             )
-        raw_lines = cls._render_rich_lines(table)
-        colored_lines = cls._warnai_garis_tabel(raw_lines, cls._rgb_phase)
-        print()
-        print("\n".join(colored_lines))
-        cls._anim_box = {"lines": raw_lines, "lines_below": 0}
+            baris.append((str(lm.id_lamaran), lm.lowongan.posisi, lm.pelamar.nama, lm.pelamar.email, tgl, cls._rich_status(lm.status.value)))
+        cls._tampilkan_tabel(judul, kolom, baris)
+
+    @classmethod
+    def tabel_hrd(cls, daftar_hrd: list, judul: str = "Daftar Akun HRD") -> None:
+        """Tampilkan daftar akun HRD perusahaan untuk AdminPerusahaan."""
+        kolom = [
+            {"header": "ID", "justify": "center", "style": "bold cyan", "no_wrap": True},
+            {"header": "NAMA HRD", "style": "bold white"},
+            {"header": "EMAIL", "style": "cyan"},
+            {"header": "JABATAN", "style": "white"},
+            {"header": "STATUS", "justify": "center", "no_wrap": True},
+        ]
+        baris = [
+            (str(h.id_pengguna), h.nama, h.email, h.jabatan, cls._rich_status("Aktif" if h.status_aktif else "Nonaktif"))
+            for h in daftar_hrd
+        ]
+        cls._tampilkan_tabel(judul, kolom, baris)
+
+    @classmethod
+    def tabel_pengguna(cls, daftar_pengguna: list, judul: str = "Daftar Pengguna Sistem") -> None:
+        """Tampilkan daftar pengguna sistem untuk AdminSistem."""
+        kolom = [
+            {"header": "ID", "justify": "center", "style": "bold cyan", "no_wrap": True},
+            {"header": "NAMA", "style": "bold white"},
+            {"header": "EMAIL", "style": "cyan"},
+            {"header": "ROLE", "justify": "center", "style": "bold magenta", "no_wrap": True},
+            {"header": "STATUS", "justify": "center", "no_wrap": True},
+        ]
+        baris = [
+            (str(u.id_pengguna), u.nama, u.email, u.get_role(), cls._rich_status("Aktif" if u.status_aktif else "Nonaktif"))
+            for u in daftar_pengguna
+        ]
+        cls._tampilkan_tabel(judul, kolom, baris)
+
+    @classmethod
+    def tabel_perusahaan(cls, daftar_pt: list, judul: str = "Daftar Perusahaan") -> None:
+        """Tampilkan daftar perusahaan untuk AdminSistem."""
+        kolom = [
+            {"header": "ID", "justify": "center", "style": "bold cyan", "no_wrap": True},
+            {"header": "NAMA PERUSAHAAN", "style": "bold white"},
+            {"header": "EMAIL", "style": "cyan"},
+            {"header": "ALAMAT", "style": "white"},
+            {"header": "STATUS", "justify": "center", "no_wrap": True},
+        ]
+        baris = [
+            (str(pt.id_perusahaan), pt.nama, pt.email, pt.alamat, cls._rich_status(pt.status_verifikasi.value))
+            for pt in daftar_pt
+        ]
+        cls._tampilkan_tabel(judul, kolom, baris)
+
+    @classmethod
+    def tabel_pengajuan(cls, daftar_pengajuan: list, judul: str = "Daftar Pengajuan Perusahaan") -> None:
+        """Tampilkan daftar pengajuan perusahaan untuk AdminSistem."""
+        kolom = [
+            {"header": "ID", "justify": "center", "style": "bold cyan", "no_wrap": True},
+            {"header": "PERUSAHAAN DIAJUKAN", "style": "bold white"},
+            {"header": "PEMOHON", "style": "white"},
+            {"header": "EMAIL PEMOHON", "style": "cyan"},
+            {"header": "STATUS", "justify": "center", "no_wrap": True},
+        ]
+        baris = [
+            (str(p.id_pengajuan), p.nama_perusahaan, p.pemohon.nama, p.pemohon.email, cls._rich_status(p.status.value))
+            for p in daftar_pengajuan
+        ]
+        cls._tampilkan_tabel(judul, kolom, baris)
 
     @classmethod
     def panel_detail(
@@ -427,7 +777,7 @@ class CLITheme:
             grid.add_row(f"{k}:", v)
         panel = Panel(
             grid,
-            title=f"[bold #59B5F7]{judul}[/]",
+            title=f"[bold #FF13F0]✦[/] [bold #59B5F7]{judul}[/] [bold #FF13F0]✦[/]",
             box=box.ROUNDED,
             expand=False,
             padding=(1, 2),

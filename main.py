@@ -118,10 +118,15 @@ def _menu_ubah_akun_pribadi(
     role = pengguna.get_role()
     CLITheme.clear()
     CLITheme.section("Ubah Profil & Password Akun", role, f"Akun: {pengguna.nama} ({pengguna.email})")
-    CLITheme.menu_opsi("1", "Ubah Nama & Email", role)
-    CLITheme.menu_opsi("2", "Ubah Password", role)
-    CLITheme.menu_opsi("0", "Kembali", role)
-    pilih = CLITheme.input("\nPilih aksi: ").strip()
+    pilih = CLITheme.pilih_menu(
+        "Pilih aksi",
+        [
+            ("1", "Ubah Nama & Email"),
+            ("2", "Ubah Password"),
+            ("0", "Kembali"),
+        ],
+        role=role,
+    )
     if pilih == "1":
         nama = CLITheme.input(f"Nama baru [{pengguna.nama}]: ").strip() or pengguna.nama
         email = CLITheme.input(f"Email baru [{pengguna.email}]: ").strip() or pengguna.email
@@ -153,32 +158,47 @@ def _jalankan_dashboard_admin_sistem(
     while True:
         CLITheme.clear()
         admin.tampilkan_dashboard()
-        pilihan = CLITheme.input("\nPilih menu: ").strip()
+        pilihan = CLITheme.pilih_menu(
+            "Pilih menu",
+            [
+                ("1", "Verifikasi Pengajuan Perusahaan"),
+                ("2", "Kelola Akun Pengguna"),
+                ("3", "Kelola Status Perusahaan"),
+                ("4", "Pantau Lowongan Global"),
+                ("5", "Ubah Profil & Password Akun"),
+                ("0", "Logout"),
+            ],
+            role=role,
+            tampilkan_opsi_fallback=False,
+        )
 
         if pilihan == "1":
             CLITheme.clear()
-            CLITheme.section("Verifikasi Pengajuan Perusahaan", role)
             daftar = verifikasi_service.daftar_pengajuan()
             if not daftar:
+                CLITheme.section("Verifikasi Pengajuan Perusahaan", role)
                 CLITheme.info("Belum ada pengajuan perusahaan.")
                 CLITheme.jeda()
                 continue
-            for p in daftar:
-                print(
-                    f"  [{p.id_pengajuan}] {p.nama_perusahaan} | Pemohon: {p.pemohon.nama} "
-                    f"({p.pemohon.email}) | {CLITheme.status_badge(p.status.value)}"
-                )
+            CLITheme.tabel_pengajuan(
+                daftar, judul=f"Daftar Pengajuan Perusahaan ({len(daftar)} masuk)"
+            )
             id_p = _input_int("\nMasukkan ID Pengajuan untuk diverifikasi (0 batal): ")
             if not id_p:
                 if id_p is None:
                     CLITheme.jeda()
                 continue
-            keputusan = CLITheme.input("Setujui pengajuan? (y/n): ").strip().lower()
-            if keputusan == "y":
+            disetujui = CLITheme.konfirmasi_panah(
+                "Setujui pengajuan perusahaan ini?",
+                role=role,
+                label_ya="Setujui",
+                label_tidak="Tolak",
+            )
+            if disetujui:
                 ok, pesan = verifikasi_service.proses_verifikasi(admin, id_p, True)
                 CLITheme.tampilkan_hasil(ok, pesan)
                 CLITheme.jeda()
-            elif keputusan == "n":
+            else:
                 alasan = CLITheme.input("Alasan penolakan: ").strip()
                 ok, pesan = verifikasi_service.proses_verifikasi(admin, id_p, False, alasan)
                 CLITheme.tampilkan_hasil(ok, pesan)
@@ -186,19 +206,30 @@ def _jalankan_dashboard_admin_sistem(
 
         elif pilihan == "2":
             CLITheme.clear()
-            CLITheme.section("Daftar Pengguna Sistem", role)
-            for u in verifikasi_service.daftar_pengguna():
-                status = "Aktif" if u.status_aktif else "Nonaktif"
-                print(
-                    f"  [{u.id_pengguna}] {u.nama} | {u.email} | {u.get_role()} | "
-                    f"{CLITheme.status_badge(status)}"
-                )
+            daftar_u = verifikasi_service.daftar_pengguna()
+            if not daftar_u:
+                CLITheme.section("Daftar Pengguna Sistem", role)
+                CLITheme.info("Belum ada pengguna terdaftar.")
+                CLITheme.jeda()
+                continue
+            CLITheme.tabel_pengguna(
+                daftar_u, judul=f"Daftar Pengguna Sistem ({len(daftar_u)} akun)"
+            )
             id_u = _input_int("\nMasukkan ID Pengguna yang akan dikelola (0 batal): ")
             if not id_u:
                 if id_u is None:
                     CLITheme.jeda()
                 continue
-            aksi = CLITheme.input("Aktifkan (a) / Nonaktifkan (n) / Hapus (d): ").strip().lower()
+            aksi = CLITheme.pilih_menu(
+                "Pilih aksi pengelolaan akun",
+                [
+                    ("a", "Aktifkan Akun"),
+                    ("n", "Nonaktifkan Akun"),
+                    ("d", "Hapus Akun"),
+                    ("0", "Batal"),
+                ],
+                role=role,
+            )
             if aksi in ("a", "n"):
                 ok, pesan = verifikasi_service.ubah_status_pengguna(admin, id_u, aksi == "a")
                 CLITheme.tampilkan_hasil(ok, pesan)
@@ -210,32 +241,37 @@ def _jalankan_dashboard_admin_sistem(
 
         elif pilihan == "3":
             CLITheme.clear()
-            CLITheme.section("Kelola Status Perusahaan", role)
             daftar_pt = verifikasi_service.daftar_perusahaan()
             if not daftar_pt:
+                CLITheme.section("Kelola Status Perusahaan", role)
                 CLITheme.info("Belum ada perusahaan terdaftar.")
                 CLITheme.jeda()
                 continue
-            for pt in daftar_pt:
-                print(
-                    f"  [{pt.id_perusahaan}] {pt.nama} | {pt.email} | "
-                    f"{CLITheme.status_badge(pt.status_verifikasi.value)}"
-                )
+            CLITheme.tabel_perusahaan(
+                daftar_pt, judul=f"Daftar Perusahaan ({len(daftar_pt)} terdaftar)"
+            )
             id_pt = _input_int("\nMasukkan ID Perusahaan (0 batal): ")
             if not id_pt:
                 if id_pt is None:
                     CLITheme.jeda()
                 continue
-            print("\nPilih Status Baru:")
-            CLITheme.menu_opsi("1", "DIAJUKAN", role)
-            CLITheme.menu_opsi("2", "DISETUJUI", role)
-            CLITheme.menu_opsi("3", "DITOLAK", role)
-            st = CLITheme.input("Pilih status (1/2/3): ").strip()
+            st = CLITheme.pilih_menu(
+                "Pilih status baru",
+                [
+                    ("1", "DIAJUKAN"),
+                    ("2", "DISETUJUI"),
+                    ("3", "DITOLAK"),
+                    ("0", "Batal"),
+                ],
+                role=role,
+            )
             mapping = {
                 "1": StatusVerifikasi.DIAJUKAN,
                 "2": StatusVerifikasi.DISETUJUI,
                 "3": StatusVerifikasi.DITOLAK,
             }
+            if st == "0":
+                continue
             if st in mapping:
                 ok, pesan = verifikasi_service.ubah_status_perusahaan(
                     admin, id_pt, mapping[st]
@@ -247,17 +283,15 @@ def _jalankan_dashboard_admin_sistem(
 
         elif pilihan == "4":
             CLITheme.clear()
-            CLITheme.section("Pantau Lowongan Global", role)
             daftar_loker = lowongan_service.daftar_lowongan_global(admin)
             if not daftar_loker:
+                CLITheme.section("Pantau Lowongan Global", role)
                 CLITheme.info("Belum ada lowongan pekerjaan.")
             else:
-                for l in daftar_loker:
-                    print(
-                        f"  [{l.id_lowongan}] {l.posisi} - {l.perusahaan.nama} | {l.lokasi} | "
-                        f"Rp{l.gaji_min:,.0f} - Rp{l.gaji_max:,.0f} | "
-                        f"{CLITheme.status_badge(l.status.value)}"
-                    )
+                CLITheme.tabel_lowongan(
+                    daftar_loker,
+                    judul=f"Pantau Lowongan Global ({len(daftar_loker)} lowongan)",
+                )
             CLITheme.jeda()
 
         elif pilihan == "5":
@@ -283,23 +317,34 @@ def _jalankan_dashboard_admin_perusahaan(
     while True:
         CLITheme.clear()
         admin_pt.tampilkan_dashboard()
-        pilihan = CLITheme.input("\nPilih menu: ").strip()
+        pilihan = CLITheme.pilih_menu(
+            "Pilih menu",
+            [
+                ("1", "Lihat & Kelola Profil Perusahaan"),
+                ("2", "Buat Akun HRD"),
+                ("3", "Kelola Akun HRD (Daftar / Ubah Jabatan / Nonaktifkan)"),
+                ("4", "Ubah Profil & Password Akun"),
+                ("0", "Logout"),
+            ],
+            role=role,
+            tampilkan_opsi_fallback=False,
+        )
         pt = admin_pt.perusahaan
 
         if pilihan == "1":
             CLITheme.clear()
-            CLITheme.kartu(
+            CLITheme.panel_detail(
                 "Profil Perusahaan",
                 [
                     ("Nama", pt.nama),
                     ("Alamat", pt.alamat),
                     ("Email", pt.email),
                     ("Deskripsi", pt.deskripsi),
-                    ("Status", CLITheme.status_badge(pt.status_verifikasi.value)),
+                    ("Status", CLITheme._rich_status(pt.status_verifikasi.value)),
                 ],
-                role=role,
+                border_style="blue",
             )
-            if CLITheme.input("\nUbah profil perusahaan? (y/n): ").strip().lower() == "y":
+            if CLITheme.konfirmasi_panah("Ubah profil perusahaan?", role=role, default=False):
                 nama = CLITheme.input(f"Nama [{pt.nama}]: ").strip() or pt.nama
                 alamat = CLITheme.input(f"Alamat [{pt.alamat}]: ").strip() or pt.alamat
                 email = CLITheme.input(f"Email [{pt.email}]: ").strip() or pt.email
@@ -325,23 +370,24 @@ def _jalankan_dashboard_admin_perusahaan(
 
         elif pilihan == "3":
             CLITheme.clear()
-            CLITheme.section(f"Daftar Akun HRD — {pt.nama}", role)
             daftar_hrd = verifikasi_service.daftar_hrd_perusahaan(admin_pt)
             if not daftar_hrd:
+                CLITheme.section(f"Daftar Akun HRD — {pt.nama}", role)
                 CLITheme.info("Belum ada akun HRD pada perusahaan ini.")
                 CLITheme.jeda()
                 continue
-            for h in daftar_hrd:
-                status = "Aktif" if h.status_aktif else "Nonaktif"
-                print(
-                    f"  [{h.id_pengguna}] {h.nama} | {h.email} | "
-                    f"Jabatan: {h.jabatan} | {CLITheme.status_badge(status)}"
-                )
-            print("\nPilih Aksi:")
-            CLITheme.menu_opsi("1", "Ubah Jabatan", role)
-            CLITheme.menu_opsi("2", "Nonaktifkan HRD", role)
-            CLITheme.menu_opsi("0", "Kembali", role)
-            aksi = CLITheme.input("Pilih aksi: ").strip()
+            CLITheme.tabel_hrd(
+                daftar_hrd, judul=f"Daftar Akun HRD — {pt.nama} ({len(daftar_hrd)} akun)"
+            )
+            aksi = CLITheme.pilih_menu(
+                "Pilih aksi",
+                [
+                    ("1", "Ubah Jabatan"),
+                    ("2", "Nonaktifkan HRD"),
+                    ("0", "Kembali"),
+                ],
+                role=role,
+            )
             if aksi == "1":
                 id_hrd = _input_int("ID HRD: ")
                 if id_hrd is not None:
@@ -383,13 +429,91 @@ def _jalankan_dashboard_user(
     while True:
         CLITheme.clear()
         user.tampilkan_dashboard()
-        pilihan = CLITheme.input("\nPilih menu: ").strip()
+        pilihan = CLITheme.pilih_menu(
+            "Pilih menu",
+            [
+                ("1", "Cari & Filter Lowongan"),
+                ("2", "Kirim Lamaran Pekerjaan"),
+                ("3", "Kelola Profil & Unggah CV"),
+                ("4", "Pantau Status Lamaran"),
+                ("5", "Ajukan Pendaftaran Perusahaan"),
+                ("0", "Logout"),
+            ],
+            role=role,
+            tampilkan_opsi_fallback=False,
+        )
 
         if pilihan == "1":
             CLITheme.clear()
             CLITheme.section("Cari & Filter Lowongan", role)
-            kriteria = CLITheme.input("Kata kunci posisi/deskripsi (kosongkan = semua): ").strip()
-            lokasi = CLITheme.input("Filter lokasi (kosongkan = semua): ").strip()
+            lowongan_terbuka = lowongan_service.cari_lowongan()
+
+            grup_posisi: dict[str, dict[str, object]] = {}
+            lokasi_hitung: dict[str, int] = {}
+            for loker in lowongan_terbuka:
+                posisi_rapi = loker.posisi.strip()
+                kunci_pos = posisi_rapi.lower()
+                if posisi_rapi:
+                    info = grup_posisi.get(kunci_pos)
+                    teks_cari = " ".join(
+                        [
+                            posisi_rapi,
+                            loker.perusahaan.nama,
+                            loker.lokasi,
+                            loker.deskripsi,
+                            loker.persyaratan,
+                        ]
+                    )
+                    if info is None:
+                        grup_posisi[kunci_pos] = {
+                            "label": posisi_rapi,
+                            "perusahaan": [loker.perusahaan.nama],
+                            "lokasi": [loker.lokasi],
+                            "cari": [teks_cari],
+                        }
+                    else:
+                        info["perusahaan"].append(loker.perusahaan.nama)  # type: ignore[union-attr]
+                        info["lokasi"].append(loker.lokasi)  # type: ignore[union-attr]
+                        info["cari"].append(teks_cari)  # type: ignore[union-attr]
+
+                lok_rapi = loker.lokasi.strip()
+                if lok_rapi:
+                    lokasi_hitung[lok_rapi] = lokasi_hitung.get(lok_rapi, 0) + 1
+
+            saran_posisi: list[tuple[str, str, str]] = []
+            for info in grup_posisi.values():
+                daftar_pt: list[str] = info["perusahaan"]  # type: ignore[assignment]
+                daftar_lok: list[str] = info["lokasi"]  # type: ignore[assignment]
+                meta = (
+                    f"{daftar_pt[0]} • {daftar_lok[0]}"
+                    if len(daftar_pt) == 1
+                    else f"{len(daftar_pt)} lowongan terbuka"
+                )
+                saran_posisi.append(
+                    (
+                        str(info["label"]),
+                        meta,
+                        " ".join(info["cari"]),  # type: ignore[arg-type]
+                    )
+                )
+
+            saran_lokasi: list[tuple[str, str, str]] = [
+                (lok, f"{jml} lowongan terbuka", lok)
+                for lok, jml in lokasi_hitung.items()
+            ]
+
+            kriteria = CLITheme.input_dengan_saran(
+                "Kata kunci posisi/deskripsi",
+                saran_posisi,
+                role=role,
+                placeholder="kosongkan = semua",
+            )
+            lokasi = CLITheme.input_dengan_saran(
+                "Filter lokasi",
+                saran_lokasi,
+                role=role,
+                placeholder="kosongkan = semua",
+            )
             gaji_str = CLITheme.input("Filter gaji minimal (kosongkan = semua): ").strip()
             gaji_min: float | None = None
             if gaji_str:
@@ -407,7 +531,7 @@ def _jalankan_dashboard_user(
             CLITheme.tabel_lowongan(
                 hasil, judul=f"Hasil Pencarian Lowongan ({len(hasil)} ditemukan)"
             )
-            if CLITheme.input("\nLamar salah satu lowongan? (y/n): ").strip().lower() == "y":
+            if CLITheme.konfirmasi_panah("Lamar salah satu lowongan?", role=role, default=False):
                 id_loker = _input_int("Masukkan ID Lowongan: ")
                 if id_loker is not None:
                     ok, pesan = lamaran_service.ajukan_lamaran(user, id_loker)
@@ -436,12 +560,16 @@ def _jalankan_dashboard_user(
                 ],
                 role=role,
             )
-            print("\nPilih Aksi:")
-            CLITheme.menu_opsi("1", "Ubah Profil", role)
-            CLITheme.menu_opsi("2", "Unggah CV (Buka Storage)", role)
-            CLITheme.menu_opsi("3", "Ubah Password", role)
-            CLITheme.menu_opsi("0", "Kembali", role)
-            aksi = CLITheme.input("Pilih aksi: ").strip()
+            aksi = CLITheme.pilih_menu(
+                "Pilih aksi",
+                [
+                    ("1", "Ubah Profil"),
+                    ("2", "Unggah CV (Buka Storage)"),
+                    ("3", "Ubah Password"),
+                    ("0", "Kembali"),
+                ],
+                role=role,
+            )
             if aksi == "1":
                 nama = CLITheme.input(f"Nama [{user.nama}]: ").strip() or user.nama
                 email = CLITheme.input(f"Email [{user.email}]: ").strip() or user.email
@@ -524,11 +652,8 @@ def _jalankan_dashboard_user(
                 border_style="green",
             )
             if lm_det.report_path:
-                if (
-                    CLITheme.input("\nBuka file PDF Surat Keputusan sekarang? (y/n): ")
-                    .strip()
-                    .lower()
-                    == "y"
+                if CLITheme.konfirmasi_panah(
+                    "Buka file PDF Surat Keputusan sekarang?", role=role, default=True
                 ):
                     ok_pdf, pesan_pdf = _buka_file_lokal(
                         lm_det.report_path, "Laporan Keputusan PDF"
@@ -570,7 +695,18 @@ def _jalankan_dashboard_hrd(
     while True:
         CLITheme.clear()
         hrd.tampilkan_dashboard()
-        pilihan = CLITheme.input("\nPilih menu: ").strip()
+        pilihan = CLITheme.pilih_menu(
+            "Pilih menu",
+            [
+                ("1", "Buat Lowongan Baru"),
+                ("2", "Kelola Lowongan Perusahaan (Lihat / Ubah / Buka / Tutup)"),
+                ("3", "Review & Putuskan Lamaran Masuk"),
+                ("4", "Ubah Profil & Password Akun"),
+                ("0", "Logout"),
+            ],
+            role=role,
+            tampilkan_opsi_fallback=False,
+        )
 
         if pilihan == "1":
             CLITheme.clear()
@@ -591,10 +727,9 @@ def _jalankan_dashboard_hrd(
             if gaji_max is None:
                 CLITheme.jeda()
                 continue
-            publikasi = (
-                CLITheme.input("Langsung buka lowongan (TERBUKA)? (y/n) [y]: ").strip().lower()
+            langsung_buka = CLITheme.konfirmasi_panah(
+                "Langsung buka lowongan (TERBUKA)?", role=role, default=True
             )
-            langsung_buka = publikasi != "n"
             ok, pesan, _ = lowongan_service.buat_lowongan(
                 hrd=hrd,
                 posisi=posisi,
@@ -610,28 +745,28 @@ def _jalankan_dashboard_hrd(
 
         elif pilihan == "2":
             CLITheme.clear()
-            CLITheme.section(f"Daftar Lowongan {hrd.perusahaan.nama}", role)
             daftar_loker = lowongan_service.daftar_lowongan_perusahaan(hrd)
             if not daftar_loker:
+                CLITheme.section(f"Daftar Lowongan {hrd.perusahaan.nama}", role)
                 CLITheme.info("Belum ada lowongan pada perusahaan ini.")
                 CLITheme.jeda()
                 continue
             loker_map = {l.id_lowongan: l for l in daftar_loker}
-            for l in daftar_loker:
-                tutup_info = (
-                    f" | Ditutup: {l.tanggal_tutup}" if l.tanggal_tutup else ""
-                )
-                print(
-                    f"  [{l.id_lowongan}] {l.posisi} | {l.lokasi} | "
-                    f"Rp{l.gaji_min:,.0f} - Rp{l.gaji_max:,.0f} | "
-                    f"{CLITheme.status_badge(l.status.value)}{tutup_info}"
-                )
-            print("\nPilih Aksi:")
-            CLITheme.menu_opsi("1", "Ubah Detail", role)
-            CLITheme.menu_opsi("2", "Buka Lowongan", role)
-            CLITheme.menu_opsi("3", "Tutup Lowongan", role)
-            CLITheme.menu_opsi("0", "Kembali", role)
-            aksi = CLITheme.input("Pilih aksi: ").strip()
+            CLITheme.tabel_lowongan(
+                daftar_loker,
+                judul=f"Daftar Lowongan {hrd.perusahaan.nama} ({len(daftar_loker)} lowongan)",
+                tampilkan_perusahaan=False,
+            )
+            aksi = CLITheme.pilih_menu(
+                "Pilih aksi",
+                [
+                    ("1", "Ubah Detail"),
+                    ("2", "Buka Lowongan"),
+                    ("3", "Tutup Lowongan"),
+                    ("0", "Kembali"),
+                ],
+                role=role,
+            )
             if aksi == "1":
                 id_loker = _input_int("Masukkan ID Lowongan yang akan diubah: ")
                 if id_loker is None:
@@ -691,17 +826,16 @@ def _jalankan_dashboard_hrd(
 
         elif pilihan == "3":
             CLITheme.clear()
-            CLITheme.section(f"Daftar Lamaran Masuk ({hrd.perusahaan.nama})", role)
             daftar_lamaran = lamaran_service.daftar_lamaran_perusahaan(hrd)
             if not daftar_lamaran:
+                CLITheme.section(f"Daftar Lamaran Masuk ({hrd.perusahaan.nama})", role)
                 CLITheme.info("Belum ada lamaran masuk untuk perusahaan ini.")
                 CLITheme.jeda()
                 continue
-            for lm in daftar_lamaran:
-                print(
-                    f"  [{lm.id_lamaran}] {lm.lowongan.posisi} | Pelamar: {lm.pelamar.nama} "
-                    f"({lm.pelamar.email}) | {CLITheme.status_badge(lm.status.value)}"
-                )
+            CLITheme.tabel_lamaran_hrd(
+                daftar_lamaran,
+                judul=f"Daftar Lamaran Masuk — {hrd.perusahaan.nama} ({len(daftar_lamaran)} masuk)",
+            )
             id_lm = _input_int("\nMasukkan ID Lamaran untuk ditinjau (0 batal): ")
             if not id_lm:
                 if id_lm is None:
@@ -714,7 +848,7 @@ def _jalankan_dashboard_hrd(
                 continue
 
             CLITheme.clear()
-            CLITheme.kartu(
+            CLITheme.panel_detail(
                 "Detail Lamaran & Berkas Pelamar",
                 [
                     ("ID Lamaran", str(detail["id_lamaran"])),
@@ -725,14 +859,14 @@ def _jalankan_dashboard_hrd(
                     ("Alamat", detail["alamat"] or "-"),
                     ("Berkas CV", detail["cv_path"] or "-"),
                     ("Tanggal Lamar", str(detail["tanggal_lamaran"])),
-                    ("Status", CLITheme.status_badge(detail["status"])),
+                    ("Status", CLITheme._rich_status(detail["status"])),
                     ("Laporan PDF", detail.get("report_path") or "-"),
                 ],
-                role=role,
+                border_style="magenta",
             )
 
             if detail["cv_path"]:
-                if CLITheme.input("\nBuka file CV pelamar? (y/n): ").strip().lower() == "y":
+                if CLITheme.konfirmasi_panah("Buka file CV pelamar?", role=role, default=False):
                     ok_cv, pesan_cv = _buka_file_cv(detail["cv_path"])
                     CLITheme.tampilkan_hasil(ok_cv, pesan_cv)
 
@@ -741,9 +875,8 @@ def _jalankan_dashboard_hrd(
                     "Status akhir lamaran sudah final dan dikunci (tidak dapat diubah kembali)."
                 )
                 if detail.get("report_path"):
-                    if (
-                        CLITheme.input("Buka file PDF Surat Keputusan? (y/n): ").strip().lower()
-                        == "y"
+                    if CLITheme.konfirmasi_panah(
+                        "Buka file PDF Surat Keputusan?", role=role, default=True
                     ):
                         ok_pdf, pesan_pdf = _buka_file_lokal(
                             detail["report_path"], "Laporan Keputusan PDF"
@@ -752,11 +885,15 @@ def _jalankan_dashboard_hrd(
                 CLITheme.jeda()
                 continue
 
-            print("\nTetapkan Keputusan Akhir:")
-            CLITheme.menu_opsi("1", "DITERIMA", role)
-            CLITheme.menu_opsi("2", "DITOLAK", role)
-            CLITheme.menu_opsi("0", "Kembali", role)
-            keputusan = CLITheme.input("Pilih keputusan (1/2/0): ").strip()
+            keputusan = CLITheme.pilih_menu(
+                "Tetapkan Keputusan Akhir",
+                [
+                    ("1", "DITERIMA"),
+                    ("2", "DITOLAK"),
+                    ("0", "Kembali"),
+                ],
+                role=role,
+            )
             if keputusan == "1":
                 catatan = CLITheme.input("Catatan evaluasi HRD: ").strip()
                 ok_k, pesan_k = lamaran_service.proses_keputusan(
@@ -806,10 +943,15 @@ def main() -> None:
             ],
             role="GUEST",
         )
-        CLITheme.menu_opsi("1", "Login", "GUEST")
-        CLITheme.menu_opsi("2", "Sign Up (Registrasi User)", "GUEST")
-        CLITheme.menu_opsi("0", "Keluar", "GUEST")
-        pilih = CLITheme.input("\nPilih menu: ").strip()
+        pilih = CLITheme.pilih_menu(
+            "Pilih menu",
+            [
+                ("1", "Login"),
+                ("2", "Sign Up (Registrasi User)"),
+                ("0", "Keluar"),
+            ],
+            role="GUEST",
+        )
 
         if pilih == "0":
             CLITheme.info("Sampai jumpa!")

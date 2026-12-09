@@ -146,8 +146,9 @@ class HRD(Pengguna):
             ],
             role=self.get_role(),
         )
-        CLITheme.menu_opsi("1", "Buat Lowongan Baru", self.get_role())
-        CLITheme.menu_opsi("2", "Kelola Lowongan Perusahaan (Lihat / Ubah / Buka / Tutup)", self.get_role())
-        CLITheme.menu_opsi("3", "Review & Putuskan Lamaran Masuk", self.get_role())
-        CLITheme.menu_opsi("4", "Ubah Profil & Password Akun", self.get_role())
-        CLITheme.menu_opsi("0", "Logout", self.get_role())
+        if not CLITheme._is_interactive():
+            CLITheme.menu_opsi("1", "Buat Lowongan Baru", self.get_role())
+            CLITheme.menu_opsi("2", "Kelola Lowongan Perusahaan (Lihat / Ubah / Buka / Tutup)", self.get_role())
+            CLITheme.menu_opsi("3", "Review & Putuskan Lamaran Masuk", self.get_role())
+            CLITheme.menu_opsi("4", "Ubah Profil & Password Akun", self.get_role())
+            CLITheme.menu_opsi("0", "Logout", self.get_role())

@@ -108,9 +108,10 @@ class User(Pengguna):
             ],
             role=self.get_role(),
         )
-        CLITheme.menu_opsi("1", "Cari & Filter Lowongan", self.get_role())
-        CLITheme.menu_opsi("2", "Kirim Lamaran Pekerjaan", self.get_role())
-        CLITheme.menu_opsi("3", "Kelola Profil & Unggah CV", self.get_role())
-        CLITheme.menu_opsi("4", "Pantau Status Lamaran", self.get_role())
-        CLITheme.menu_opsi("5", "Ajukan Pendaftaran Perusahaan", self.get_role())
-        CLITheme.menu_opsi("0", "Logout", self.get_role())
+        if not CLITheme._is_interactive():
+            CLITheme.menu_opsi("1", "Cari & Filter Lowongan", self.get_role())
+            CLITheme.menu_opsi("2", "Kirim Lamaran Pekerjaan", self.get_role())
+            CLITheme.menu_opsi("3", "Kelola Profil & Unggah CV", self.get_role())
+            CLITheme.menu_opsi("4", "Pantau Status Lamaran", self.get_role())
+            CLITheme.menu_opsi("5", "Ajukan Pendaftaran Perusahaan", self.get_role())
+            CLITheme.menu_opsi("0", "Logout", self.get_role())
