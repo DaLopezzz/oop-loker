@@ -412,6 +412,39 @@ def _jalankan_dashboard_admin_perusahaan(
             CLITheme.jeda()
 
 
+def _proses_kirim_lamaran_user(
+    user: User,
+    auth_service: AuthService,
+    lamaran_service: LamaranService,
+) -> None:
+    """Memproses pengajuan lamaran User; menawarkan unggah CV langsung bila belum tersedia."""
+    role = user.get_role()
+    id_loker = _input_int("Masukkan ID Lowongan: ")
+    if id_loker is None:
+        return
+
+    if not user.cv_path:
+        CLITheme.info("Akun Anda belum memiliki berkas CV yang diunggah.")
+        if not CLITheme.konfirmasi_panah(
+            "Ingin upload CV sekarang?", role=role, default=True
+        ):
+            CLITheme.info(
+                "Pengajuan lamaran dibatalkan. Silakan unggah CV melalui menu Profil & CV."
+            )
+            return
+        path_sumber = _pilih_file_cv()
+        if not path_sumber:
+            CLITheme.info("Unggah CV dibatalkan.")
+            return
+        ok_cv, pesan_cv = auth_service.unggah_cv_user(user, path_sumber)
+        CLITheme.tampilkan_hasil(ok_cv, pesan_cv)
+        if not ok_cv:
+            return
+
+    ok, pesan = lamaran_service.ajukan_lamaran(user, id_loker)
+    CLITheme.tampilkan_hasil(ok, pesan)
+
+
 def _jalankan_dashboard_user(
     user: User,
     auth_service: AuthService,
@@ -527,19 +560,13 @@ def _jalankan_dashboard_user(
                 hasil, judul=f"Hasil Pencarian Lowongan ({len(hasil)} ditemukan)"
             )
             if CLITheme.konfirmasi_panah("Lamar salah satu lowongan?", role=role, default=False):
-                id_loker = _input_int("Masukkan ID Lowongan: ")
-                if id_loker is not None:
-                    ok, pesan = lamaran_service.ajukan_lamaran(user, id_loker)
-                    CLITheme.tampilkan_hasil(ok, pesan)
+                _proses_kirim_lamaran_user(user, auth_service, lamaran_service)
                 CLITheme.jeda()
 
         elif pilihan == "2":
             CLITheme.clear()
             CLITheme.section("Kirim Lamaran Pekerjaan", role)
-            id_loker = _input_int("Masukkan ID Lowongan: ")
-            if id_loker is not None:
-                ok, pesan = lamaran_service.ajukan_lamaran(user, id_loker)
-                CLITheme.tampilkan_hasil(ok, pesan)
+            _proses_kirim_lamaran_user(user, auth_service, lamaran_service)
             CLITheme.jeda()
 
         elif pilihan == "3":
