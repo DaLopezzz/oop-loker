@@ -2,8 +2,8 @@
 .env.*
 *.txt
 
-__pycache
-*/__pycache__
+__pycache__/
+*/__pycache__/
 dokumen/
 report/*
 !report/.gitkeep
