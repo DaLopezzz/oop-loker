@@ -1,6 +1,6 @@
 <mxfile host="app.diagrams.net" agent="Antigravity" version="24.0.0">
   <diagram id="class-diagram" name="Class Diagram">
-    <mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2400" pageHeight="3860" background="#FFFFFF" math="0" shadow="0" adaptiveColors="none">
+    <mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2400" pageHeight="4452" background="#FFFFFF" math="0" shadow="0" adaptiveColors="none">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -225,6 +225,9 @@
         <mxCell id="c23_mt" connectable="0" parent="c23" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=11;fontStyle=1;fontColor=#0F172A;labelBackgroundColor=default;" value="0..*" vertex="1">
           <mxGeometry relative="1" x="0.88" as="geometry" />
         </mxCell>
+        <mxCell id="c23b" edge="1" parent="sec_domain" source="AdminPerusahaan" target="HRD" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;fontColor=#1E293B;labelBackgroundColor=default;defaultLabelBackgroundColor=page;dashed=1;endArrow=open;endSize=10;strokeColor=#1E40AF;exitX=1;exitY=0.4;entryX=0;entryY=0.4;labelPlacement=auto;" value="«create»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
         <mxCell id="c24" edge="1" parent="sec_domain" source="Perusahaan" target="Lowongan" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;fontColor=#1E293B;labelBackgroundColor=default;defaultLabelBackgroundColor=page;startArrow=diamondThin;startFill=1;startSize=12;endArrow=none;strokeColor=#0F172A;exitX=0;exitY=0.45;entryX=1;entryY=0.45;labelPlacement=auto;" value="menyediakan">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
@@ -261,7 +264,7 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="sec_arch" parent="1" style="swimlane;startSize=32;fillColor=#F8FAFC;strokeColor=#64748B;strokeWidth=1.5;fontSize=14;fontStyle=1;fontColor=#0F172A;html=1;pointerEvents=0;" value="2. Service, DAO &amp; Utility Layer (services/, dao/, util/)" vertex="1">
-          <mxGeometry x="20" y="1940" width="2320" height="1880" as="geometry" />
+          <mxGeometry x="20" y="1940" width="2320" height="2472" as="geometry" />
         </mxCell>
         <mxCell id="AuthService" parent="sec_arch" style="swimlane;fontStyle=1;align=center;verticalAlign=middle;startSize=30;fillColor=#E0E7FF;swimlaneFillColor=#FFFFFF;strokeColor=#3730A3;fontColor=#0F172A;fontSize=12;html=1;collapsible=0;rounded=0;labelBackgroundColor=none;" value="AuthService" vertex="1">
           <mxGeometry x="40" y="52" width="515" height="308" as="geometry" />
@@ -426,16 +429,40 @@
           <mxGeometry x="0" y="98" width="620" height="190" as="geometry" />
         </mxCell>
         <mxCell id="CLITheme" parent="sec_arch" style="swimlane;fontStyle=1;align=center;verticalAlign=middle;startSize=30;fillColor=#F1F5F9;swimlaneFillColor=#FFFFFF;strokeColor=#475569;fontColor=#0F172A;fontSize=12;html=1;collapsible=0;rounded=0;labelBackgroundColor=none;" value="CLITheme" vertex="1">
-          <mxGeometry x="1740" y="1356" width="540" height="484" as="geometry" />
+          <mxGeometry x="1740" y="1356" width="540" height="1076" as="geometry" />
         </mxCell>
-        <mxCell id="CLITheme_a" parent="CLITheme" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#1E293B;whiteSpace=wrap;" value="+ {static} RESET, BOLD, DIM : str&lt;br&gt;+ {static} RED, GREEN, YELLOW, BLUE, MAGENTA, CYAN, WHITE : str&lt;br&gt;+ {static} ROLE_COLORS : dict&lt;br&gt;+ {static} ASCII_LOGO : tuple&lt;br&gt;# {static} _rgb_phase : float" vertex="1">
-          <mxGeometry x="0" y="30" width="540" height="94" as="geometry" />
+        <mxCell id="CLITheme_a" parent="CLITheme" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#1E293B;whiteSpace=wrap;" value="+ {static} RESET, BOLD, DIM : str&lt;br&gt;+ {static} RED, GREEN, YELLOW, BLUE, MAGENTA, CYAN, WHITE : str&lt;br&gt;+ {static} ROLE_COLORS : dict&lt;br&gt;+ {static} ASCII_LOGO : tuple&lt;br&gt;+ {static} BORDER_COLOR_A : tuple = (89, 181, 247)&lt;br&gt;+ {static} BORDER_COLOR_B : tuple = (255, 19, 240)&lt;br&gt;+ {static} MENU_POINTER : str = '⚡'&lt;br&gt;+ {static} ROLE_HEX : dict&lt;br&gt;# {static} _BORDER_CHARS : frozenset&lt;br&gt;# {static} _ANSI_RE : re.Pattern&lt;br&gt;# {static} _rgb_phase : float = 0.0&lt;br&gt;# {static} _anim_box : dict | None = None" vertex="1">
+          <mxGeometry x="0" y="30" width="540" height="206" as="geometry" />
         </mxCell>
         <mxCell id="CLITheme_s" parent="CLITheme" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#475569;" value="" vertex="1">
-          <mxGeometry x="0" y="124" width="540" height="6" as="geometry" />
+          <mxGeometry x="0" y="236" width="540" height="6" as="geometry" />
         </mxCell>
-        <mxCell id="CLITheme_m" parent="CLITheme" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#0F172A;whiteSpace=wrap;" value="+ «classmethod» warna_role(role : str) : str&lt;br&gt;# {static} _is_interactive() : bool&lt;br&gt;# «classmethod» _render_rgb_logo(phase : float) : str&lt;br&gt;+ «classmethod» ascii_header() : None&lt;br&gt;# «classmethod» _rainbow_worker(stop_event : threading.Event, interval : float = 0.08) : None&lt;br&gt;+ «classmethod» input(prompt : str = '') : str&lt;br&gt;+ «classmethod» transisi(label : str = 'Berpindah menu') : None&lt;br&gt;+ «classmethod» clear(label_transisi : str = 'Berpindah menu') : None&lt;br&gt;+ «classmethod» jeda(pesan : str = 'Tekan [Enter] untuk kembali...') : None&lt;br&gt;+ «classmethod» banner(judul : str, info_baris : list[str], role : str = 'GUEST') : None&lt;br&gt;+ «classmethod» menu_opsi(nomor : str, teks : str, role : str = 'GUEST') : None&lt;br&gt;+ «classmethod» section(judul : str, role : str = 'GUEST', subjudul : str = '') : None&lt;br&gt;+ «classmethod» kartu(judul : str, baris : list[tuple[str, str]], role : str = 'GUEST') : None&lt;br&gt;+ «classmethod» sukses(pesan : str) : None&lt;br&gt;+ «classmethod» gagal(pesan : str) : None&lt;br&gt;+ «classmethod» info(pesan : str) : None&lt;br&gt;+ «classmethod» tampilkan_hasil(ok : bool, pesan : str) : None&lt;br&gt;+ «classmethod» status_badge(status : str) : str" vertex="1">
-          <mxGeometry x="0" y="130" width="540" height="350" as="geometry" />
+        <mxCell id="CLITheme_m" parent="CLITheme" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#0F172A;whiteSpace=wrap;" value="+ «classmethod» warna_role(role : str) : str&lt;br&gt;# {static} _is_interactive() : bool&lt;br&gt;# «classmethod» _render_rgb_logo(phase : float) : str&lt;br&gt;+ «classmethod» ascii_header() : None&lt;br&gt;# «classmethod» _interpolasi_border(x : int, y : int, lebar : int, phase : float) : tuple[int, int, int]&lt;br&gt;# «classmethod» _warnai_garis_tabel(raw_lines : list[str], phase : float) : list[str]&lt;br&gt;# «classmethod» _render_rich_lines(renderable) : list[str]&lt;br&gt;# «classmethod» _catat_baris(jumlah : int) : None&lt;br&gt;# «classmethod» _rainbow_worker(stop_event : threading.Event, interval : float = 0.08) : None&lt;br&gt;+ «classmethod» input(prompt : str = '') : str&lt;br&gt;+ «classmethod» input_dengan_saran(pesan : str, daftar_saran : list[tuple[str, str, str]], role : str = 'GUEST', placeholder : str = 'kosongkan = semua') : str&lt;br&gt;# {static} _hapus_layar_penuh() : None&lt;br&gt;+ «classmethod» transisi(label : str = 'Berpindah menu') : None&lt;br&gt;+ «classmethod» clear(label_transisi : str = 'Berpindah menu') : None&lt;br&gt;+ «classmethod» jeda(pesan : str = 'Tekan [Enter] untuk kembali...') : None&lt;br&gt;+ «classmethod» banner(judul : str, info_baris : list[str], role : str = 'GUEST') : None&lt;br&gt;+ «classmethod» menu_opsi(nomor : str, teks : str, role : str = 'GUEST') : None&lt;br&gt;+ «classmethod» pilih_menu(pesan : str, opsi : list[tuple[str, str]], role : str = 'GUEST', pointer : str | None = None, tampilkan_opsi_fallback : bool = True) : str&lt;br&gt;+ «classmethod» konfirmasi_panah(pesan : str, role : str = 'GUEST', default : bool = True, label_ya : str = 'Ya', label_tidak : str = 'Tidak') : bool&lt;br&gt;+ «classmethod» section(judul : str, role : str = 'GUEST', subjudul : str = '') : None&lt;br&gt;+ «classmethod» kartu(judul : str, baris : list[tuple[str, str]], role : str = 'GUEST') : None&lt;br&gt;+ «classmethod» sukses(pesan : str) : None&lt;br&gt;+ «classmethod» gagal(pesan : str) : None&lt;br&gt;+ «classmethod» info(pesan : str) : None&lt;br&gt;+ «classmethod» tampilkan_hasil(ok : bool, pesan : str) : None&lt;br&gt;+ «classmethod» status_badge(status : str) : str&lt;br&gt;# {static} _rich_status(status : str) : str&lt;br&gt;# «classmethod» _tampilkan_tabel(judul : str, kolom : list[dict], baris_data : list[tuple[str, ...]]) : None&lt;br&gt;+ «classmethod» tabel_lowongan(daftar_lowongan : list[Lowongan], judul : str = 'Daftar Lowongan Tersedia', tampilkan_perusahaan : bool = True) : None&lt;br&gt;+ «classmethod» tabel_lamaran_user(daftar_lamaran : list[Lamaran], judul : str = 'Riwayat &amp; Status Lamaran Saya') : None&lt;br&gt;+ «classmethod» tabel_lamaran_hrd(daftar_lamaran : list[Lamaran], judul : str = 'Daftar Lamaran Masuk') : None&lt;br&gt;+ «classmethod» tabel_hrd(daftar_hrd : list, judul : str = 'Daftar Akun HRD') : None&lt;br&gt;+ «classmethod» tabel_pengguna(daftar_pengguna : list, judul : str = 'Daftar Pengguna Sistem') : None&lt;br&gt;+ «classmethod» tabel_perusahaan(daftar_pt : list, judul : str = 'Daftar Perusahaan') : None&lt;br&gt;+ «classmethod» tabel_pengajuan(daftar_pengajuan : list, judul : str = 'Daftar Pengajuan Perusahaan') : None&lt;br&gt;+ «classmethod» panel_detail(judul : str, baris : list[tuple[str, str]], border_style : str = 'green') : None" vertex="1">
+          <mxGeometry x="0" y="242" width="540" height="830" as="geometry" />
+        </mxCell>
+        <mxCell id="_SaranCompleter" parent="sec_arch" style="swimlane;fontStyle=1;align=center;verticalAlign=middle;startSize=30;fillColor=#F1F5F9;swimlaneFillColor=#FFFFFF;strokeColor=#475569;fontColor=#0F172A;fontSize=12;html=1;collapsible=0;rounded=0;labelBackgroundColor=none;" value="«Completer»&lt;br&gt;_SaranCompleter" vertex="1">
+          <mxGeometry x="1095" y="1718" width="300" height="132" as="geometry" />
+        </mxCell>
+        <mxCell id="_SaranCompleter_a" parent="_SaranCompleter" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#1E293B;whiteSpace=wrap;" value="# _daftar_saran : list[tuple[str, str, str]]" vertex="1">
+          <mxGeometry x="0" y="30" width="300" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="_SaranCompleter_s" parent="_SaranCompleter" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#475569;" value="" vertex="1">
+          <mxGeometry x="0" y="60" width="300" height="6" as="geometry" />
+        </mxCell>
+        <mxCell id="_SaranCompleter_m" parent="_SaranCompleter" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#0F172A;whiteSpace=wrap;" value="+ __init__(daftar_saran : list[tuple[str, str, str]]) : None&lt;br&gt;+ get_completions(document, complete_event)" vertex="1">
+          <mxGeometry x="0" y="66" width="300" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="_SaranAutoSuggest" parent="sec_arch" style="swimlane;fontStyle=1;align=center;verticalAlign=middle;startSize=30;fillColor=#F1F5F9;swimlaneFillColor=#FFFFFF;strokeColor=#475569;fontColor=#0F172A;fontSize=12;html=1;collapsible=0;rounded=0;labelBackgroundColor=none;" value="«AutoSuggest»&lt;br&gt;_SaranAutoSuggest" vertex="1">
+          <mxGeometry x="1415" y="1718" width="300" height="132" as="geometry" />
+        </mxCell>
+        <mxCell id="_SaranAutoSuggest_a" parent="_SaranAutoSuggest" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#1E293B;whiteSpace=wrap;" value="# _daftar_saran : list[tuple[str, str, str]]" vertex="1">
+          <mxGeometry x="0" y="30" width="300" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="_SaranAutoSuggest_s" parent="_SaranAutoSuggest" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#475569;" value="" vertex="1">
+          <mxGeometry x="0" y="60" width="300" height="6" as="geometry" />
+        </mxCell>
+        <mxCell id="_SaranAutoSuggest_m" parent="_SaranAutoSuggest" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#0F172A;whiteSpace=wrap;" value="+ __init__(daftar_saran : list[tuple[str, str, str]]) : None&lt;br&gt;+ get_suggestion(buffer, document)" vertex="1">
+          <mxGeometry x="0" y="66" width="300" height="62" as="geometry" />
         </mxCell>
         <mxCell id="c30" edge="1" parent="sec_arch" source="PenggunaDAOImpl" target="PenggunaDAO" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;fontColor=#1E293B;labelBackgroundColor=default;defaultLabelBackgroundColor=page;dashed=1;endArrow=block;endFill=0;endSize=10;strokeColor=#334155;" value="">
           <mxGeometry relative="1" as="geometry" />
@@ -535,6 +562,20 @@
         </mxCell>
         <mxCell id="c46" edge="1" parent="sec_arch" source="PerusahaanDAOImpl" target="DatabaseConnection" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;fontColor=#1E293B;labelBackgroundColor=default;defaultLabelBackgroundColor=page;dashed=1;endArrow=open;endSize=10;strokeColor=#475569;exitX=0.5;exitY=1;entryX=0.8;entryY=0;" value="«use»">
           <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c47" edge="1" parent="sec_arch" source="LamaranDAOImpl" target="LowonganDAOImpl" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;fontColor=#1E293B;labelBackgroundColor=default;defaultLabelBackgroundColor=page;dashed=1;endArrow=open;endSize=10;strokeColor=#0F766E;exitX=0;exitY=0.5;entryX=1;entryY=0.5;labelPlacement=auto;" value="«use»&lt;br&gt;_map_row()">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c48" edge="1" parent="sec_arch" source="CLITheme" target="_SaranAutoSuggest" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;fontColor=#1E293B;labelBackgroundColor=default;defaultLabelBackgroundColor=page;dashed=1;endArrow=open;endSize=10;strokeColor=#475569;exitX=0;exitY=0.35;entryX=1;entryY=0.5;labelPlacement=auto;" value="«use»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="c49" edge="1" parent="sec_arch" source="CLITheme" target="_SaranCompleter" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;fontColor=#1E293B;labelBackgroundColor=default;defaultLabelBackgroundColor=page;dashed=1;endArrow=open;endSize=10;strokeColor=#475569;exitX=0;exitY=0.45;entryX=0.5;entryY=1;labelPlacement=auto;" value="«use»">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1725" y="1918" />
+              <mxPoint x="1245" y="1918" />
+            </Array>
+          </mxGeometry>
         </mxCell>
       </root>
     </mxGraphModel>
