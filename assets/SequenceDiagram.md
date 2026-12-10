@@ -340,3 +340,13 @@ deactivate service
 deactivate ui
 @enduml
 ```
+
+---
+
+## Ringkasan Kontrak & Penanganan Error Lintas Skenario
+
+| Skenario | Guard / Validasi Domain & Service | Penanganan Error (`services/` $\rightarrow$ `main.py`) | Perubahan State / Persistensi MySQL |
+| :--- | :--- | :--- | :--- |
+| **1. Ajukan Lamaran** | Wajib memiliki `cv_path`, lowongan berstatus `TERBUKA`, perusahaan `DISETUJUI`, dan belum pernah melamar (`cek_sudah_melamar()`) | `ValueError`, `IntegrityError`, dan `mysql.connector.Error` ditangkap menjadi `(False, pesan)` lalu ditampilkan via `CLITheme.tampilkan_hasil()` | `INSERT INTO lamaran` (status awal `MENUNGGU_REVIEW`) |
+| **2. Keputusan HRD & PDF** | `HRD` hanya dapat memutus lamaran milik perusahaannya; `Lamaran.ubah_status()` menolak jika status bukan `MENUNGGU_REVIEW` | `ValueError`, `OSError` (penulisan PDF), dan `mysql.connector.Error` ditangkap menjadi `(False, pesan)` | File PDF disimpan ke `report/<email>/...pdf`, lalu `UPDATE lamaran SET STATUS, report_path` (`catatan_hrd` hanya di PDF) |
+| **3. Verifikasi Pengajuan PT** | Pengajuan harus berstatus `DIAJUKAN`, pemohon masih ber-role `USER`, dan penolakan wajib memiliki `alasan` (`Validator.cek_teks`) | `ValueError`, `IntegrityError` (email PT duplikat), dan `mysql.connector.Error` ditangkap menjadi `(False, pesan)` | Jika disetujui: transaksi `simpan_perusahaan_dan_pengajuan()` + `UPDATE pengguna` (promosi ke `ADMIN_PERUSAHAAN`); jika ditolak: `UPDATE pengajuan_perusahaan` (`DITOLAK`) |

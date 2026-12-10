@@ -38,13 +38,15 @@ Seluruh tipe data pada diagram menggunakan *type hinting* Python yang presisi da
 ### 2. Polymorphism
 * `Pengguna` mendeklarasikan dua *abstract method* (`@abstractmethod`): `get_role() : str` dan `tampilkan_dashboard() : None`.
 * Masing-masing subclass melakukan *method overriding* dengan *signature* yang identik tetapi menghasilkan peran dan tampilan menu dashboard CLI yang berbeda.
+* Pemanggilan dinamis terjadi di [`main.py`](../main.py) (pemilihan dashboard & `pengguna.tampilkan_dashboard()`) serta [`util/cli_theme.py`](../util/cli_theme.py) melalui `CLITheme.warna_role(pengguna.get_role())` untuk pewarnaan banner dan menu sesuai peran aktif.
 
 ### 3. Encapsulation (Konvensi Python & `@property`)
-* **Protected (`#` $\rightarrow$ `_atribut` / `_method`):** Diterapkan pada atribut `Pengguna` (`_id_pengguna`, `_nama`, `_email`, `_status_aktif`) serta helper internal seperti `_tetapkan_id()` dan `_get_password_hash()`.
-* **Private (`-` $\rightarrow$ `__atribut`):** Diterapkan pada data kredensial (`__password_hash`), seluruh atribut entitas domain, serta dependensi internal pada `services/` dan `dao/`.
+* **Protected (`#` $\rightarrow$ `_atribut` / `_method`):** Diterapkan pada atribut `Pengguna` (`_id_pengguna`, `_nama`, `_email`, `_status_aktif`) serta helper internal seperti `_tetapkan_id()`, `_get_password_hash()`, `_validasi_hrd_milik_perusahaan()` (`AdminPerusahaan`), serta `_validasi_perusahaan()` dan `_validasi_perusahaan_disetujui()` (`HRD`).
+* **Private (`-` $\rightarrow$ `__atribut`):** Diterapkan pada data kredensial (`__password_hash`), seluruh atribut entitas domain (`__cv_path`, `__gaji_min`, `__gaji_max`, `__status`, `__report_path`, `__catatan_hrd`, `__perusahaan`), serta dependensi internal pada `services/` dan `dao/`.
 * **Getter & Setter Tervalidasi (`@property` & `@setter`):**
-  * **`Pengguna`:** Setter `email` memvalidasi format email via `Validator.cek_email()` (wajib mengandung `'@'` dan domain bertitik); `__password_hash` tidak memiliki setter publik dan hanya dapat diubah melalui `ubah_password()`.
+  * **`Pengguna`:** Setter `nama` & `email` memvalidasi teks dan format email via `Validator.cek_teks()` dan `Validator.cek_email()`; `__password_hash` tidak memiliki setter publik dan hanya dapat diubah melalui `ubah_password()` (min. 6 karakter).
   * **`User`:** Setter `cv_path` memastikan path CV tidak kosong dan berekstensi `.pdf`, `.doc`, atau `.docx`; saat diunggah melalui `AuthService.simpan_file_cv()`, berkas disalin ke `dokumen/{safe_email}/{safe_nama}{ext}`.
+  * **`Perusahaan` & `PengajuanPerusahaan`:** Setter `nama`, `alamat`, `deskripsi`, `email` tervalidasi via `Validator`; `PengajuanPerusahaan.tolak()` memvalidasi alasan penolakan tidak boleh kosong melalui `Validator.cek_teks()`.
   * **`Lowongan`:** Setter `gaji_min`, `gaji_max`, dan `ubah_detail()` memvalidasi via `Validator.cek_rentang_gaji()` bahwa gaji tidak bernilai negatif dan `gaji_max >= gaji_min`.
   * **`Lamaran`:** Atribut `__status` bersifat *read-only* dari luar dan hanya berubah melalui `ubah_status()` yang mengunci transisi dari `MENUNGGU_REVIEW` ke `DITERIMA` atau `DITOLAK`. Setter `report_path` memvalidasi ekstensi `.pdf`.
     > **Catatan Persistensi `Lamaran`:** `LamaranDAOImpl` menyimpan kolom `STATUS` dan `report_path` ke tabel `lamaran` di MySQL. Atribut `catatan_hrd` hanya disimpan di memori pada objek `Lamaran` untuk dicetak ke dalam PDF oleh `ReportGenerator.buat_laporan_keputusan()` dan tidak disimpan ke kolom database oleh `LamaranDAOImpl`.
@@ -924,3 +926,12 @@ LowonganDAOImpl ..> DatabaseConnection
 LamaranDAOImpl ..> DatabaseConnection
 @enduml
 ```
+
+---
+
+## Pola Desain & Strategi Persistensi
+
+* **Layered Architecture:** Memisahkan presentasi CLI (`main.py`, `util/cli_theme.py`), entitas domain OOP (`models/`), orkestrasi logika bisnis (`services/`), dan query MySQL (`dao/`).
+* **DAO Pattern (*Interface* + *Implementation*):** Kontrak abstrak pada `dao/*_dao.py` dipisahkan dari implementasi konkret `dao/*_dao_impl.py`, sehingga lapisan `services/` tidak terikat langsung pada SQL mentah.
+* **Single Table Inheritance (STI) pada `PenggunaDAOImpl`:** Keempat subclass aktor (`User`, `AdminPerusahaan`, `HRD`, `AdminSistem`) disimpan pada satu tabel MySQL `pengguna` dengan kolom diskriminator `role` melalui `_extract_sti_fields()` dan `_map_row_to_pengguna()`. Strategi ini membuat promosi `USER` $\rightarrow$ `AdminPerusahaan` cukup dilakukan lewat `UPDATE` tanpa mengubah `id_pengguna`.
+* **Persistensi Selektif `catatan_hrd`:** Atribut `catatan_hrd` pada `Lamaran` bersifat *in-memory* untuk dicetak langsung ke PDF oleh `ReportGenerator.buat_laporan_keputusan()`, sedangkan `LamaranDAOImpl.update_status()` hanya memperbarui kolom `STATUS` dan `report_path` di tabel `lamaran`.

@@ -159,3 +159,24 @@ AS --> UC_PantauLoker
 
 @enduml
 ```
+
+---
+
+## Pemetaan Use Case ke Implementasi Kode
+
+| Aktor | Use Case | Entry Point (`main.py`) | Service (`services/`) | Model (`models/`) | DAO / Utility (`dao/`, `util/`) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Pengunjung** | `Sign Up` & `Login` | `_jalankan_menu_awal()` | `AuthService.sign_up()`, `AuthService.login()` | `User(...)`, `Pengguna.verifikasi_password()` | `PenggunaDAOImpl.insert()`, `find_by_email()`, `Session.login()` |
+| **User** | `Cari & Filter Lowongan` *(autocomplete)* | `_jalankan_dashboard_user()` Menu 1 | `LowonganService.cari_lowongan()` | `Lowongan.sesuai_kriteria()` | `LowonganDAOImpl.find_all()`, `CLITheme.input_dengan_saran()`, `tabel_lowongan()` |
+| **User** | `Kirim Lamaran Pekerjaan` | `_jalankan_dashboard_user()` Menu 1/2 | `LamaranService.ajukan_lamaran()` | `User.kirim_lamaran()` $\rightarrow$ `Lamaran` | `LamaranDAOImpl.cek_sudah_melamar()`, `LamaranDAOImpl.insert()` |
+| **User** | `Kelola Profil & Unggah CV` | `_jalankan_dashboard_user()` Menu 3 | `AuthService.kelola_profil_user()`, `simpan_file_cv()`, `unggah_cv_user()` | `User.ubah_profil()`, `unggah_cv()`, `@cv_path.setter` | `PenggunaDAOImpl.update()`, `dokumen/<email>/` |
+| **User** | `Pantau Status Lamaran` & Buka PDF | `_jalankan_dashboard_user()` Menu 4 | `LamaranService.daftar_lamaran_user()`, `detail_lamaran_user()` | `User.pantau_lamaran()` | `LamaranDAOImpl.find_by_user()`, `find_by_id()`, `CLITheme.tabel_lamaran_user()` |
+| **User** | `Ajukan Pendaftaran Perusahaan` | `_jalankan_dashboard_user()` Menu 5 | `VerifikasiService.ajukan_perusahaan()` | `User.ajukan_perusahaan()` $\rightarrow$ `PengajuanPerusahaan` | `PerusahaanDAOImpl.ada_pengajuan_pending()`, `insert_pengajuan()` |
+| **AdminPerusahaan** | `Lihat & Kelola Profil Perusahaan` | `_jalankan_dashboard_admin_perusahaan()` Menu 1 | `VerifikasiService.kelola_profil_perusahaan()` | `AdminPerusahaan.kelola_profil_perusahaan()` | `PerusahaanDAOImpl.update_perusahaan()`, `CLITheme.panel_detail()` |
+| **AdminPerusahaan** | `Buat Akun HRD` & `Kelola Akun HRD` | `_jalankan_dashboard_admin_perusahaan()` Menu 2–3 | `VerifikasiService.buat_akun_hrd()`, `ubah_jabatan_hrd()`, `nonaktifkan_hrd()` | `AdminPerusahaan.buat_akun_hrd()`, `ubah_akun_hrd()`, `nonaktifkan_hrd()` | `PenggunaDAOImpl.insert()`, `update()`, `CLITheme.tabel_hrd()` |
+| **HRD** | `Buat & Kelola Lowongan` | `_jalankan_dashboard_hrd()` Menu 1–2 | `LowonganService.buat_lowongan()`, `ubah_lowongan()`, `buka_lowongan()`, `tutup_lowongan()` | `HRD.buat_lowongan()`, `ubah_lowongan()`, `buka_lowongan()`, `tutup_lowongan()` | `LowonganDAOImpl.insert()`, `update()`, `CLITheme.tabel_lowongan()` |
+| **HRD** | `Review & Putuskan Lamaran` + `Buat PDF` | `_jalankan_dashboard_hrd()` Menu 3 | `LamaranService.review_lamaran()`, `proses_keputusan()` | `HRD.review_lamaran()`, `putuskan_status()`, `Lamaran.ubah_status()` | `ReportGenerator.buat_laporan_keputusan()`, `LamaranDAOImpl.update_status()` |
+| **AdminSistem** | `Verifikasi Pengajuan Perusahaan` | `_jalankan_dashboard_admin_sistem()` Menu 1 | `VerifikasiService.proses_verifikasi()` | `AdminSistem.verifikasi_pengajuan()`, `PengajuanPerusahaan.setujui()`/`tolak()` | `PerusahaanDAOImpl.simpan_perusahaan_dan_pengajuan()`, `PenggunaDAOImpl.update()` |
+| **AdminSistem** | `Kelola Akun Pengguna` | `_jalankan_dashboard_admin_sistem()` Menu 2 | `VerifikasiService.daftar_pengguna()`, `ubah_status_pengguna()` | `AdminSistem.kelola_pengguna()` | `PenggunaDAOImpl.find_all()`, `update()`, `CLITheme.tabel_pengguna()` |
+| **AdminSistem** | `Kelola Status Perusahaan` | `_jalankan_dashboard_admin_sistem()` Menu 3 | `VerifikasiService.ubah_status_perusahaan()` | `AdminSistem.kelola_perusahaan()` | `PerusahaanDAOImpl.update_perusahaan()`, `LowonganDAOImpl.tutup_semua_by_perusahaan()` |
+| **AdminSistem** | `Pantau Lowongan Global` | `_jalankan_dashboard_admin_sistem()` Menu 4 | `LowonganService.daftar_lowongan_global()` | `AdminSistem.pantau_lowongan_global()` | `LowonganDAOImpl.find_all()`, `CLITheme.tabel_lowongan()` |

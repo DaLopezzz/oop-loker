@@ -226,3 +226,13 @@ Seluruh elemen pada ketiga diagram di atas dipetakan langsung ke struktur kode a
 | **Swimlane (`Sistem`)** | Orkestrasi pada [`services/`](../services/) (`auth_service.py`, `lowongan_service.py`, `lamaran_service.py`, `verifikasi_service.py`) & utilitas [`util/`](../util/) (`report_generator.py`, `validator.py`, `cli_theme.py`) |
 | **Decision Node (`[Ya]` / `[Tidak]`)** | Percabangan logika `if ... else` pada `services/` serta validasi di `models/` dan `util/validator.py` |
 | **Action Simpan / Perbarui Data** | Pemanggilan metode `*_dao_impl.py` (`PenggunaDAOImpl`, `PerusahaanDAOImpl`, `LowonganDAOImpl`, `LamaranDAOImpl`) ke MySQL |
+
+### Traceability Matrix Alur Utama
+
+| Alur Bisnis | Entry Point (`main.py`) | Orkestrasi (`services/`) | Validasi & Aksi (`models/` & `util/`) | Persistensi (`dao/` & DB) |
+| :--- | :--- | :--- | :--- | :--- |
+| **Login & Dashboard Polimorfik** | `_jalankan_menu_awal()` | `AuthService.login()` | Cek `status_aktif` & `verifikasi_password()`, `tampilkan_dashboard()` | `PenggunaDAOImpl.find_by_email()`, `Session.login()` |
+| **Pengajuan Lamaran User** | `_jalankan_dashboard_user()` | `LamaranService.ajukan_lamaran()` | Cek `cv_path`, lowongan `TERBUKA`, PT `DISETUJUI`, `User.kirim_lamaran()` | `LamaranDAOImpl.cek_sudah_melamar()`, `insert()` |
+| **Keputusan HRD & Surat PDF** | `_jalankan_dashboard_hrd()` | `LamaranService.proses_keputusan()` | `HRD.putuskan_status()`, `Lamaran.ubah_status()`, `ReportGenerator.buat_laporan_keputusan()` | `LamaranDAOImpl.update_status()` (`STATUS`, `report_path`) |
+| **Verifikasi & Promosi Role** | `_jalankan_dashboard_admin_sistem()` | `VerifikasiService.proses_verifikasi()` | Cek `USER` & `ada_pengajuan_pending()`, `PengajuanPerusahaan.setujui()`/`tolak()` | `PerusahaanDAOImpl.simpan_perusahaan_dan_pengajuan()`, `PenggunaDAOImpl.update()` |
+| **Pencabutan Status PT** | `_jalankan_dashboard_admin_sistem()` | `VerifikasiService.ubah_status_perusahaan()` | `AdminSistem.kelola_perusahaan()` ke status selain `DISETUJUI` | `PerusahaanDAOImpl.update_perusahaan()`, `LowonganDAOImpl.tutup_semua_by_perusahaan()` |
