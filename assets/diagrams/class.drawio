@@ -253,12 +253,6 @@
                         </Array>
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="c25_ms" connectable="0" parent="c25" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=11;fontStyle=1;fontColor=#0F172A;labelBackgroundColor=default;" value="0..1" vertex="1">
-                    <mxGeometry relative="1" x="-0.88" as="geometry"/>
-                </mxCell>
-                <mxCell id="c25_mt" connectable="0" parent="c25" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=11;fontStyle=1;fontColor=#0F172A;labelBackgroundColor=default;" value="0..1" vertex="1">
-                    <mxGeometry relative="1" x="0.88" as="geometry"/>
-                </mxCell>
                 <mxCell id="c26" edge="1" parent="sec_domain" source="PengajuanPerusahaan" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;fontColor=#1E293B;labelBackgroundColor=default;defaultLabelBackgroundColor=page;dashed=1;endArrow=open;endSize=10;strokeColor=#A16207;labelPlacement=auto;" target="StatusPengajuan" value="«use»">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
