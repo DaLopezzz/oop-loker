@@ -35,7 +35,7 @@ Use Case Diagram ini menggambarkan interaksi fungsional antara aktor sebelum aut
 ### 4. Admin Sistem (`AdminSistem`)
 * Melihat dashboard Admin Sistem (`AdminSistem.tampilkan_dashboard()`), mengubah profil (`nama`, `email`) dan password akun pribadinya, serta melakukan Logout.
 * **Verifikasi Pengajuan Perusahaan:** Menyetujui pengajuan (membentuk `Perusahaan` berstatus `DISETUJUI`, memperbarui status pengajuan menjadi `DISETUJUI`, dan mempromosikan akun pemohon ber-role `USER` menjadi `AdminPerusahaan` melalui `PenggunaDAOImpl.update(admin_pt)`) atau menolak pengajuan (`DITOLAK` beserta alasan penolakan).
-* **Kelola Akun Pengguna:** Melihat daftar seluruh pengguna serta mengaktifkan, menonaktifkan, atau menghapus akun pengguna (`AdminSistem.hapus_akun()` memanggil `nonaktifkan_akun()` dengan penjagaan tidak bisa menghapus diri sendiri, lalu `VerifikasiService.hapus_pengguna()` melanjutkan ke `PenggunaDAO.delete()` yang melakukan *hard delete* pada database MySQL).
+* **Kelola Akun Pengguna:** Melihat daftar seluruh pengguna serta mengaktifkan atau menonaktifkan akun pengguna (`AdminSistem.kelola_pengguna()` melalui `VerifikasiService.ubah_status_pengguna()` dengan penjagaan Admin Sistem tidak dapat menonaktifkan akunnya sendiri).
 * **Kelola Status Perusahaan:** Melihat daftar perusahaan dan mengubah `status_verifikasi` (`DIAJUKAN`, `DISETUJUI`, `DITOLAK`).
   * *Postcondition:* Perubahan status perusahaan dari `DISETUJUI` menjadi selain `DISETUJUI` (`DIAJUKAN` atau `DITOLAK`) **secara otomatis menutup seluruh lowongan aktif (`TERBUKA`)** milik perusahaan tersebut melalui `LowonganDAO.tutup_semua_by_perusahaan()`.
 * **Pantau Lowongan Global:** Memantau seluruh data lowongan pekerjaan lintas perusahaan secara global.
@@ -105,7 +105,7 @@ rectangle "GET A JOB (System Boundary)" {
 
     ' Use Case Admin Sistem
     usecase "Verifikasi Pengajuan Perusahaan\n(& Promosi AdminPerusahaan)" as UC_VerifPT
-    usecase "Kelola Akun Pengguna\n(Aktifkan / Nonaktifkan / Hapus)" as UC_KelolaPengguna
+    usecase "Kelola Akun Pengguna\n(Aktifkan / Nonaktifkan)" as UC_KelolaPengguna
     usecase "Kelola Status Perusahaan\n(Ubah dari DISETUJUI -> Tutup Loker Aktif)" as UC_KelolaPT
     usecase "Pantau Lowongan Global" as UC_PantauLoker
 }

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import builtins
 import colorsys
+from contextlib import contextmanager
 import math
 import os
 import re
@@ -122,11 +123,12 @@ class CLITheme:
     }
 
     ASCII_LOGO = (
-        r"   ____ _____ _____      _          _  ___  ____  ",
-        r"  / ___| ____|_   _|    / \        | |/ _ \| __ ) ",
-        r" | |  _|  _|   | |     / _ \   _   | | | | |  _ \ ",
-        r" | |_| | |___  | |    / ___ \ | |__| | |_| | |_) |",
-        r"  \____|_____| |_|   /_/   \_\ \____/ \___/|____/ ",
+        "  ████╗ ██████╗████████╗   █████╗      ██╗ █████╗ █████╗ ",
+        " ██╔══╝ ██╔═══╝╚══██╔══╝  ██╔══██╗     ██║██╔══██╗██╔═██╗",
+        " ██║███╗████╗     ██║     ███████║     ██║██║  ██║█████╔╝",
+        " ██║ ██║██╔═╝     ██║     ██╔══██║ ██  ██║██║  ██║██╔═██╗",
+        " ╚████╔╝██████╗   ██║     ██║  ██║ ╚████╔╝╚█████╔╝█████╔╝",
+        "  ╚═══╝ ╚═════╝   ╚═╝     ╚═╝  ╚═╝  ╚═══╝  ╚════╝ ╚════╝ ",
     )
     BORDER_COLOR_A = (89, 181, 247)   # #59B5F7
     BORDER_COLOR_B = (255, 19, 240)   # #FF13F0
@@ -142,6 +144,7 @@ class CLITheme:
     _ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
     _rgb_phase = 0.0
     _anim_box: dict | None = None
+    _anim_lock = threading.Lock()
 
     @classmethod
     def warna_role(cls, role: str) -> str:
@@ -155,7 +158,7 @@ class CLITheme:
     def _render_rgb_logo(cls, phase: float) -> str:
         baris_out: list[str] = []
         for y, baris in enumerate(cls.ASCII_LOGO):
-            chars: list[str] = []
+            chars: list[str] = [cls.BOLD]
             panjang = max(len(baris), 1)
             for x, ch in enumerate(baris):
                 if ch == " ":
@@ -164,7 +167,7 @@ class CLITheme:
                     hue = (phase + (x / panjang) * 0.75 + y * 0.06) % 1.0
                     r_f, g_f, b_f = colorsys.hsv_to_rgb(hue, 0.9, 1.0)
                     r, g, b = int(r_f * 255), int(g_f * 255), int(b_f * 255)
-                    chars.append(f"\033[38;2;{r};{g};{b}m{cls.BOLD}{ch}")
+                    chars.append(f"\033[38;2;{r};{g};{b}m{ch}")
             baris_out.append("".join(chars) + cls.RESET)
         return "\n".join(baris_out)
 
@@ -234,24 +237,102 @@ class CLITheme:
         if cls._anim_box is not None:
             cls._anim_box["lines_below"] += jumlah
 
+    @staticmethod
+    def _pastikan_vt100() -> None:
+        """Pastikan output Windows console mengaktifkan Virtual Terminal Sequences."""
+        if os.name != "nt":
+            return
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            k32 = ctypes.windll.kernel32
+            h = k32.GetStdHandle(-11)
+            mode = wintypes.DWORD(0)
+            if k32.GetConsoleMode(h, ctypes.byref(mode)):
+                k32.SetConsoleMode(h, wintypes.DWORD(mode.value | 0x0004))
+        except Exception:
+            pass
+
+    @staticmethod
+    def _logo_terlihat_di_atas() -> bool:
+        """Pastikan baris teratas viewport masih berada di baris awal buffer layar."""
+        if os.name != "nt":
+            return True
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            class _CSBI(ctypes.Structure):
+                _fields_ = [
+                    ("dwSize", wintypes._COORD),
+                    ("dwCursorPosition", wintypes._COORD),
+                    ("wAttributes", wintypes.WORD),
+                    ("srWindow", wintypes.SMALL_RECT),
+                    ("dwMaximumWindowSize", wintypes._COORD),
+                ]
+
+            h = ctypes.windll.kernel32.GetStdHandle(-11)
+            csbi = _CSBI()
+            if ctypes.windll.kernel32.GetConsoleScreenBufferInfo(h, ctypes.byref(csbi)):
+                return csbi.srWindow.Top == 0
+        except Exception:
+            pass
+        return True
+
     @classmethod
-    def _rainbow_worker(cls, stop_event: threading.Event, interval: float = 0.08) -> None:
+    def _rainbow_worker(
+        cls,
+        stop_event: threading.Event,
+        interval: float = 0.06,
+        animate_box: bool = True,
+    ) -> None:
         while not stop_event.wait(interval):
-            cls._rgb_phase = (cls._rgb_phase + 0.04) % 1.0
-            logo_frame = cls._render_rgb_logo(cls._rgb_phase)
-            # Simpan posisi kursor (\0337), update logo di (1,1), lalu kembali ke kursor
-            buf = [f"\0337\033[1;1H{logo_frame}"]
-            box_state = cls._anim_box
-            if box_state is not None:
-                raw_lines = box_state["lines"]
-                total_up = len(raw_lines) + box_state["lines_below"]
-                colored_lines = cls._warnai_garis_tabel(raw_lines, cls._rgb_phase)
-                # Lompat ke posisi kursor input (\0338), naik ke awal tabel, gambar ulang garis
-                buf.append(f"\0338\033[{total_up}A\r")
-                buf.append("\n".join(colored_lines))
-            buf.append("\0338")
-            sys.stdout.write("".join(buf))
-            sys.stdout.flush()
+            try:
+                cls._rgb_phase = (cls._rgb_phase + 0.03) % 1.0
+                buf: list[str] = ["\0337"]
+                di_atas = cls._logo_terlihat_di_atas()
+                if di_atas:
+                    logo_frame = cls._render_rgb_logo(cls._rgb_phase)
+                    buf.append(f"\033[1;1H{logo_frame}")
+                box_state = cls._anim_box if animate_box else None
+                if box_state is not None:
+                    raw_lines = box_state["lines"]
+                    total_up = len(raw_lines) + box_state["lines_below"]
+                    colored_lines = cls._warnai_garis_tabel(raw_lines, cls._rgb_phase)
+                    buf.append(f"\0338\033[{total_up}A\r")
+                    buf.append("\n".join(colored_lines))
+                if not di_atas and box_state is None:
+                    continue
+                buf.append("\0338")
+                payload = "".join(buf)
+                with cls._anim_lock:
+                    cls._pastikan_vt100()
+                    sys.stdout.write(payload)
+                    sys.stdout.flush()
+            except (OSError, ValueError):
+                break
+
+    @classmethod
+    @contextmanager
+    def _jalankan_animasi(cls, animate_box: bool = True):
+        """Menjalankan animasi rainbow header (dan border tabel bila aktif) selama interaksi."""
+        if not cls._is_interactive():
+            yield
+            return
+        cls._pastikan_vt100()
+        stop_event = threading.Event()
+        worker = threading.Thread(
+            target=cls._rainbow_worker,
+            args=(stop_event, 0.06, animate_box),
+            daemon=True,
+        )
+        worker.start()
+        try:
+            yield
+        finally:
+            stop_event.set()
+            worker.join(timeout=0.2)
 
     @classmethod
     def input(cls, prompt: str = "") -> str:
@@ -260,17 +341,10 @@ class CLITheme:
             return builtins.input(prompt)
 
         cls._catat_baris(prompt.count("\n"))
-        stop_event = threading.Event()
-        worker = threading.Thread(
-            target=cls._rainbow_worker, args=(stop_event,), daemon=True
-        )
-        worker.start()
-        try:
-            return builtins.input(prompt)
-        finally:
-            stop_event.set()
-            worker.join(timeout=0.2)
-            cls._catat_baris(1)
+        with cls._jalankan_animasi(animate_box=True):
+            hasil = builtins.input(prompt)
+        cls._catat_baris(1)
+        return hasil
 
     @classmethod
     def input_dengan_saran(
@@ -298,30 +372,31 @@ class CLITheme:
                 "bottom-toolbar": "bg:#0F172A fg:#94A3B8",
             }
         )
-        hasil = pt_prompt(
-            FormattedText(
-                [("fg:#FF13F0 bold", "◆ "), (f"fg:{accent} bold", f"{pesan}: ")]
-            ),
-            completer=_SaranCompleter(daftar_saran),
-            auto_suggest=_SaranAutoSuggest(daftar_saran),
-            complete_while_typing=True,
-            complete_style=CompleteStyle.COLUMN,
-            reserve_space_for_menu=6 if daftar_saran else 0,
-            placeholder=FormattedText([("class:placeholder", f"({placeholder})")]),
-            bottom_toolbar=(
+        with cls._jalankan_animasi(animate_box=False):
+            hasil = pt_prompt(
                 FormattedText(
-                    [
-                        (
-                            "fg:#94A3B8 italic",
-                            " ✦ Ketik untuk saran otomatis • ↓/Tab pilih • → lengkapi • Enter lanjut",
-                        )
-                    ]
-                )
-                if daftar_saran
-                else None
-            ),
-            style=style,
-        )
+                    [("fg:#FF13F0 bold", "◆ "), (f"fg:{accent} bold", f"{pesan}: ")]
+                ),
+                completer=_SaranCompleter(daftar_saran),
+                auto_suggest=_SaranAutoSuggest(daftar_saran),
+                complete_while_typing=True,
+                complete_style=CompleteStyle.COLUMN,
+                reserve_space_for_menu=6 if daftar_saran else 0,
+                placeholder=FormattedText([("class:placeholder", f"({placeholder})")]),
+                bottom_toolbar=(
+                    FormattedText(
+                        [
+                            (
+                                "fg:#94A3B8 italic",
+                                " ✦ Ketik untuk saran otomatis • ↓/Tab pilih • → lengkapi • Enter lanjut",
+                            )
+                        ]
+                    )
+                    if daftar_saran
+                    else None
+                ),
+                style=style,
+            )
         cls._catat_baris(1)
         return hasil.strip()
 
@@ -445,14 +520,15 @@ class CLITheme:
         choices = [
             questionary.Choice(title=label, value=kode) for kode, label in opsi
         ]
-        hasil = questionary.select(
-            pesan,
-            choices=choices,
-            pointer=pointer or cls.MENU_POINTER,
-            qmark="◆",
-            instruction="(Gunakan ↑/↓ lalu Enter)",
-            style=style,
-        ).ask()
+        with cls._jalankan_animasi(animate_box=False):
+            hasil = questionary.select(
+                pesan,
+                choices=choices,
+                pointer=pointer or cls.MENU_POINTER,
+                qmark="◆",
+                instruction="(Gunakan ↑/↓ lalu Enter)",
+                style=style,
+            ).ask()
         if hasil is None:
             return "0"
         return str(hasil)
@@ -529,7 +605,8 @@ class CLITheme:
             full_screen=False,
         )
         print()
-        hasil = bool(app.run())
+        with cls._jalankan_animasi(animate_box=False):
+            hasil = bool(app.run())
         cls._catat_baris(2)
         return hasil
 

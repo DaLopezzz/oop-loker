@@ -141,7 +141,6 @@ Seluruh tipe data pada diagram menggunakan *type hinting* Python yang presisi da
 * **Method:**
   * `+ verifikasi_pengajuan(pengajuan : PengajuanPerusahaan, disetujui : bool, alasan : str) : Optional<Perusahaan>`
   * `+ kelola_pengguna(pengguna : Pengguna, status_aktif : bool) : None`
-  * `+ hapus_akun(pengguna : Pengguna) : None`
   * `+ kelola_perusahaan(perusahaan : Perusahaan, status : StatusVerifikasi) : None`
   * `+ pantau_lowongan_global(daftar_lowongan : Optional<list<Lowongan>> = None) : list<Lowongan>`
   * `+ get_role() : str` *(override)*
@@ -340,7 +339,6 @@ class AdminSistem {
     --
     + verifikasi_pengajuan(pengajuan : PengajuanPerusahaan, disetujui : bool, alasan : str) : Optional<Perusahaan>
     + kelola_pengguna(pengguna : Pengguna, status_aktif : bool) : None
-    + hapus_akun(pengguna : Pengguna) : None
     + kelola_perusahaan(perusahaan : Perusahaan, status : StatusVerifikasi) : None
     + pantau_lowongan_global(daftar_lowongan : Optional<list<Lowongan>> = None) : list<Lowongan>
     + get_role() : str
@@ -589,7 +587,7 @@ Untuk melengkapi gambaran arsitektur berlapis aktual di kode program:
   * `AuthService`: `sign_up()`, `login()`, `logout()`, `ubah_profil_akun()`, `kelola_profil_user()`, `simpan_file_cv()` *(static)*, `unggah_cv_user()`.
   * `LowonganService`: `daftar_lowongan_global()`, `daftar_lowongan_perusahaan()`, `cari_lowongan(kriteria, lokasi, gaji_min)`, `buat_lowongan()`, `ubah_lowongan()`, `buka_lowongan()`, `tutup_lowongan()`.
   * `LamaranService`: `ajukan_lamaran()`, `daftar_lamaran_user()`, `detail_lamaran_user()`, `daftar_lamaran_perusahaan()`, `review_lamaran()`, `proses_keputusan()` *(memanggil `ReportGenerator.buat_laporan_keputusan()` lalu `LamaranDAOImpl.update_status()`)*.
-  * `VerifikasiService`: `ajukan_perusahaan()`, `daftar_pengajuan()`, `proses_verifikasi()` *(promosi `User` $\rightarrow$ `AdminPerusahaan` via `PenggunaDAOImpl.update(admin_pt)`)*, `daftar_pengguna()`, `ubah_status_pengguna()`, `hapus_pengguna()`, `daftar_perusahaan()`, `ubah_status_perusahaan()` *(otomatis menutup lowongan aktif jika status diubah ke selain `DISETUJUI`)*, `kelola_profil_perusahaan()`, `buat_akun_hrd()`, `daftar_hrd_perusahaan()`, `_cari_hrd_perusahaan()`, `ubah_jabatan_hrd()`, `nonaktifkan_hrd()`.
+  * `VerifikasiService`: `ajukan_perusahaan()`, `daftar_pengajuan()`, `proses_verifikasi()` *(promosi `User` $\rightarrow$ `AdminPerusahaan` via `PenggunaDAOImpl.update(admin_pt)`)*, `daftar_pengguna()`, `ubah_status_pengguna()`, `daftar_perusahaan()`, `ubah_status_perusahaan()` *(otomatis menutup lowongan aktif jika status diubah ke selain `DISETUJUI`)*, `kelola_profil_perusahaan()`, `buat_akun_hrd()`, `daftar_hrd_perusahaan()`, `_cari_hrd_perusahaan()`, `ubah_jabatan_hrd()`, `nonaktifkan_hrd()`.
 * **DAO Layer (`dao/`):**
   * `PenggunaDAO` / `PenggunaDAOImpl`: `find_by_id()`, `find_by_email()`, `find_all()`, `insert()`, `update()`, `delete()`.
   * `PerusahaanDAO` / `PerusahaanDAOImpl`: `find_by_id()`, `find_all()`, `insert_perusahaan()`, `update_perusahaan()`, `find_pengajuan_by_id()`, `find_all_pengajuan()`, `ada_pengajuan_pending()`, `insert_pengajuan()`, `simpan_perusahaan_dan_pengajuan()`, `update_status_pengajuan()`.
@@ -667,7 +665,6 @@ package "services" {
         + proses_verifikasi(admin : AdminSistem, id_pengajuan : int, disetujui : bool, alasan : str = "") : tuple<bool, str>
         + daftar_pengguna() : list<Pengguna>
         + ubah_status_pengguna(admin : AdminSistem, id_pengguna : int, status_aktif : bool) : tuple<bool, str>
-        + hapus_pengguna(admin : AdminSistem, id_pengguna : int) : tuple<bool, str>
         + daftar_perusahaan() : list<Perusahaan>
         + ubah_status_perusahaan(admin : AdminSistem, id_perusahaan : int, status : StatusVerifikasi) : tuple<bool, str>
         + kelola_profil_perusahaan(admin_pt : AdminPerusahaan, nama : str, alamat : str, deskripsi : str, email : str) : tuple<bool, str>

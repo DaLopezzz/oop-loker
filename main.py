@@ -225,17 +225,12 @@ def _jalankan_dashboard_admin_sistem(
                 [
                     ("a", "Aktifkan Akun"),
                     ("n", "Nonaktifkan Akun"),
-                    ("d", "Hapus Akun"),
                     ("0", "Batal"),
                 ],
                 role=role,
             )
             if aksi in ("a", "n"):
                 ok, pesan = verifikasi_service.ubah_status_pengguna(admin, id_u, aksi == "a")
-                CLITheme.tampilkan_hasil(ok, pesan)
-                CLITheme.jeda()
-            elif aksi == "d":
-                ok, pesan = verifikasi_service.hapus_pengguna(admin, id_u)
                 CLITheme.tampilkan_hasil(ok, pesan)
                 CLITheme.jeda()
 

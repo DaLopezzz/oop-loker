@@ -39,11 +39,6 @@ class AdminSistem(Pengguna):
         else:
             pengguna.nonaktifkan_akun()
 
-    def hapus_akun(self, pengguna: Pengguna) -> None:
-        if pengguna.id_pengguna == self.id_pengguna:
-            raise ValueError("Admin Sistem tidak dapat menghapus akunnya sendiri.")
-        pengguna.nonaktifkan_akun()
-
     def kelola_perusahaan(
         self, perusahaan: Perusahaan, status: StatusVerifikasi
     ) -> None:

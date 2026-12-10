@@ -143,21 +143,6 @@ class VerifikasiService:
         except mysql.connector.Error as exc:
             return False, f"Gagal memperbarui database: {exc}"
 
-    def hapus_pengguna(
-        self, admin: AdminSistem, id_pengguna: int
-    ) -> tuple[bool, str]:
-        try:
-            pengguna = self.__pengguna_dao.find_by_id(id_pengguna)
-            if pengguna is None:
-                return False, "Pengguna tidak ditemukan."
-            admin.hapus_akun(pengguna)
-            self.__pengguna_dao.delete(id_pengguna)
-            return True, f"Akun '{pengguna.nama}' berhasil dihapus."
-        except ValueError as exc:
-            return False, str(exc)
-        except mysql.connector.Error as exc:
-            return False, f"Gagal menghapus akun dari database: {exc}"
-
     def daftar_perusahaan(self) -> list[Perusahaan]:
         try:
             return self.__perusahaan_dao.find_all()
