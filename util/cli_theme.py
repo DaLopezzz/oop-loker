@@ -25,6 +25,7 @@ from prompt_toolkit.layout.controls import FormattedTextControl
 from prompt_toolkit.shortcuts import CompleteStyle, prompt as pt_prompt
 from prompt_toolkit.styles import Style as PTStyle
 from rich import box
+from rich.cells import cell_len
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
@@ -330,25 +331,65 @@ class CLITheme:
         return buf.getvalue().rstrip("\n").splitlines()
 
     @classmethod
+    def _ekstrak_span_border(
+        cls, raw_lines: list[str]
+    ) -> tuple[int, int, list[tuple[int, int, int, str]]]:
+        """Ekstrak span karakter border (y_offset, col_1based, vis_x, teks) tanpa isi teks."""
+        tinggi = len(raw_lines)
+        max_len = 1
+        spans: list[tuple[int, int, int, str]] = []
+        for y, line in enumerate(raw_lines):
+            plain = cls._ANSI_RE.sub("", line)
+            max_len = max(max_len, len(plain))
+            col = 1
+            run_col = 1
+            run_vx = 0
+            run_chars: list[str] = []
+            for vx, ch in enumerate(plain):
+                cw = max(cell_len(ch), 0)
+                if ch in cls._BORDER_CHARS:
+                    if not run_chars:
+                        run_col = col
+                        run_vx = vx
+                    run_chars.append(ch)
+                elif run_chars:
+                    spans.append((y, run_col, run_vx, "".join(run_chars)))
+                    run_chars = []
+                col += cw
+            if run_chars:
+                spans.append((y, run_col, run_vx, "".join(run_chars)))
+        return tinggi, max_len, spans
+
+    @classmethod
+    def _hitung_baris(cls, teks: str) -> int:
+        cols = max(shutil.get_terminal_size((120, 40)).columns, 20)
+        plain = cls._ANSI_RE.sub("", teks)
+        return sum(max(1, math.ceil(max(cell_len(ln), 1) / cols)) for ln in plain.split("\n"))
+
+    @classmethod
     def _catat_baris(cls, jumlah: int) -> None:
         if jumlah <= 0:
             return
         cls._next_row += jumlah
-        if cls._anim_box is not None:
-            cls._anim_box["lines_below"] += jumlah
         for reg in cls._anim_regions:
             reg["lines_below"] += jumlah
+        if cls._anim_box is not None and cls._anim_box not in cls._anim_regions:
+            cls._anim_box["lines_below"] += jumlah
 
     @classmethod
     def _daftarkan_region_border(
         cls, raw_lines: list[str], role: str, abs_row: int, lines_below: int = 0
     ) -> None:
         """Daftarkan region border untuk dianimasikan secara kontinu pada layer aktif."""
+        tinggi, max_len, spans = cls._ekstrak_span_border(raw_lines)
         entry = {
             "lines": raw_lines,
             "role": role,
             "abs_row": abs_row,
             "lines_below": lines_below,
+            "tinggi": tinggi,
+            "max_len": max_len,
+            "spans": spans,
         }
         cls._anim_box = entry
         cls._anim_regions.append(entry)
@@ -397,18 +438,61 @@ class CLITheme:
         return True
 
     @classmethod
+    def _tulis_span_border(
+        cls,
+        buf: list[str],
+        reg: dict,
+        phase: float,
+        base_abs_row: int | None = None,
+        total_up: int | None = None,
+        term_rows: int = 40,
+    ) -> bool:
+        """Tulis hanya karakter border pada posisi eksak tanpa menimpa teks isi panel/form."""
+        spans = reg.get("spans")
+        if spans is None:
+            tinggi, max_len, spans = cls._ekstrak_span_border(reg["lines"])
+        else:
+            tinggi = reg["tinggi"]
+            max_len = reg["max_len"]
+        role = reg["role"]
+        wrote = False
+        for y_off, start_col, start_vx, run_text in spans:
+            if base_abs_row is not None:
+                row = base_abs_row + y_off
+                if row < 1 or row > term_rows:
+                    continue
+                buf.append(f"\033[{row};{start_col}H")
+            elif total_up is not None:
+                up = total_up - y_off
+                if up < 1 or up >= term_rows:
+                    continue
+                buf.append(f"\0338\033[{up}A\033[{start_col}G")
+            else:
+                continue
+            for dx, ch in enumerate(run_text):
+                r, g, b = cls._interpolasi_border(
+                    start_vx + dx, y_off, max_len, phase, tinggi=tinggi, role=role
+                )
+                buf.append(f"\033[38;2;{r};{g};{b}m{ch}")
+            buf.append(cls.RESET)
+            wrote = True
+        return wrote
+
+    @classmethod
     def _rainbow_worker(
         cls,
         stop_event: threading.Event,
-        interval: float = 0.06,
+        interval: float = 0.085,
         animate_box: bool = True,
         allow_relative: bool = True,
     ) -> None:
         while not stop_event.wait(interval):
             try:
-                cls._rgb_phase = (cls._rgb_phase + 0.03) % 1.0
-                buf: list[str] = ["\0337"]
-                di_atas = cls._logo_terlihat_di_atas()
+                cls._rgb_phase = (cls._rgb_phase + 0.035) % 1.0
+                term_rows = shutil.get_terminal_size((120, 40)).lines
+                di_atas = cls._logo_terlihat_di_atas() and cls._next_row <= term_rows
+                # DEC Synchronized Output (?2026h..l) + Save/Restore Cursor atomik mencegah cursor berkedip/refresh
+                buf: list[str] = ["\033[?2026h\0337"]
                 if di_atas:
                     logo_lines = cls._render_rgb_logo(cls._rgb_phase).splitlines()
                     for idx, ln in enumerate(logo_lines):
@@ -416,35 +500,35 @@ class CLITheme:
 
                 rendered_any = False
                 if animate_box:
-                    term_rows = shutil.get_terminal_size((120, 40)).lines
-                    if di_atas and cls._anim_regions and cls._next_row <= term_rows:
+                    if di_atas and cls._anim_regions:
                         for reg in cls._anim_regions:
                             abs_row = reg.get("abs_row", 0)
-                            lines = reg["lines"]
-                            if abs_row >= 1 and abs_row + len(lines) - 1 <= term_rows:
-                                colored = cls._warnai_garis_tabel(
-                                    lines, cls._rgb_phase, role=reg["role"]
-                                )
-                                for idx, ln in enumerate(colored):
-                                    buf.append(f"\033[{abs_row + idx};1H{ln}")
-                                rendered_any = True
+                            tinggi = reg.get("tinggi", len(reg["lines"]))
+                            if abs_row >= 1 and abs_row + tinggi - 1 <= term_rows:
+                                if cls._tulis_span_border(
+                                    buf,
+                                    reg,
+                                    cls._rgb_phase,
+                                    base_abs_row=abs_row,
+                                    term_rows=term_rows,
+                                ):
+                                    rendered_any = True
                     elif allow_relative and cls._anim_box is not None:
-                        raw_lines = cls._anim_box["lines"]
-                        total_up = len(raw_lines) + cls._anim_box["lines_below"]
-                        if total_up > 0:
-                            colored_lines = cls._warnai_garis_tabel(
-                                raw_lines, cls._rgb_phase, role=cls._anim_box["role"]
-                            )
-                            buf.append(f"\0338\033[{total_up}A\r")
-                            buf.append("\r\n".join(colored_lines))
+                        total_up = len(cls._anim_box["lines"]) + cls._anim_box["lines_below"]
+                        if total_up > 0 and cls._tulis_span_border(
+                            buf,
+                            cls._anim_box,
+                            cls._rgb_phase,
+                            total_up=total_up,
+                            term_rows=term_rows,
+                        ):
                             rendered_any = True
 
                 if not di_atas and not rendered_any:
                     continue
-                buf.append("\0338")
+                buf.append("\0338\033[?2026l")
                 payload = "".join(buf)
                 with cls._anim_lock:
-                    cls._pastikan_vt100()
                     sys.stdout.write(payload)
                     sys.stdout.flush()
             except (OSError, ValueError):
@@ -461,7 +545,7 @@ class CLITheme:
         stop_event = threading.Event()
         worker = threading.Thread(
             target=cls._rainbow_worker,
-            args=(stop_event, 0.06, animate_box, allow_relative),
+            args=(stop_event, 0.085, animate_box, allow_relative),
             daemon=True,
         )
         worker.start()
@@ -483,10 +567,11 @@ class CLITheme:
         if not cls._is_interactive():
             return builtins.input(prompt)
 
-        cls._catat_baris(prompt.count("\n"))
+        if "\n" in prompt:
+            cls._catat_baris(prompt.count("\n"))
         with cls._jalankan_animasi(animate_box=True, allow_relative=True):
             hasil = builtins.input(prompt)
-        cls._catat_baris(1)
+        cls._catat_baris(cls._hitung_baris(f"{prompt}{hasil}"))
         return hasil
 
     @classmethod
@@ -810,17 +895,17 @@ class CLITheme:
     @classmethod
     def sukses(cls, pesan: str) -> None:
         print(f"\n{cls.GREEN}{cls.BOLD}✔ {pesan}{cls.RESET}")
-        cls._catat_baris(2 + pesan.count("\n"))
+        cls._catat_baris(1 + cls._hitung_baris(f"✔ {pesan}"))
 
     @classmethod
     def gagal(cls, pesan: str) -> None:
         print(f"\n{cls.RED}{cls.BOLD}✘ {pesan}{cls.RESET}")
-        cls._catat_baris(2 + pesan.count("\n"))
+        cls._catat_baris(1 + cls._hitung_baris(f"✘ {pesan}"))
 
     @classmethod
     def info(cls, pesan: str) -> None:
         print(f"\n{cls.CYAN}{cls.BOLD}ℹ {pesan}{cls.RESET}")
-        cls._catat_baris(2 + pesan.count("\n"))
+        cls._catat_baris(1 + cls._hitung_baris(f"ℹ {pesan}"))
 
     @classmethod
     def tampilkan_hasil(cls, ok: bool, pesan: str) -> None:

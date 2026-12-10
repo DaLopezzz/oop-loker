@@ -853,11 +853,14 @@ package "util" {
         # <<classmethod>> _interpolasi_border(x : int, y : int, lebar : int, phase : float, tinggi : int = 1, role : Optional<str> = None) : tuple<int, int, int>
         # <<classmethod>> _warnai_garis_tabel(raw_lines : list<str>, phase : float, role : Optional<str> = None) : list<str>
         # <<classmethod>> _render_rich_lines(renderable) : list<str>
+        # <<classmethod>> _ekstrak_span_border(raw_lines : list<str>) : tuple<int, int, list<tuple<int, int, int, str>>>
+        # <<classmethod>> _hitung_baris(teks : str) : int
         # <<classmethod>> _catat_baris(jumlah : int) : None
         # <<classmethod>> _daftarkan_region_border(raw_lines : list<str>, role : str, abs_row : int, lines_below : int = 0) : None
         # {static} _pastikan_vt100() : None
         # {static} _logo_terlihat_di_atas() : bool
-        # <<classmethod>> _rainbow_worker(stop_event : threading.Event, interval : float = 0.06, animate_box : bool = True, allow_relative : bool = True) : None
+        # <<classmethod>> _tulis_span_border(buf : list<str>, reg : dict, phase : float, base_abs_row : Optional<int> = None, total_up : Optional<int> = None, term_rows : int = 40) : bool
+        # <<classmethod>> _rainbow_worker(stop_event : threading.Event, interval : float = 0.085, animate_box : bool = True, allow_relative : bool = True) : None
         # <<classmethod>> _jalankan_animasi(animate_box : bool = True, allow_relative : bool = True)
         + <<classmethod>> input(prompt : str = "") : str
         + <<classmethod>> input_dengan_saran(pesan : str, daftar_saran : list<tuple<str, str, str>>, role : str = "GUEST", placeholder : str = "kosongkan = semua") : str
