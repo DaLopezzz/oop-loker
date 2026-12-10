@@ -1,17 +1,17 @@
 <mxfile host="app.diagrams.net" agent="Antigravity" version="24.0.0">
   <diagram id="class-diagram" name="Class Diagram">
-    <mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2400" pageHeight="4452" background="#FFFFFF" math="0" shadow="0" adaptiveColors="none">
+    <mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2560" pageHeight="4468" background="#FFFFFF" math="0" shadow="0" adaptiveColors="none">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="c11" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontSize=22;fontStyle=1;fontColor=#0F172A;" value="GET A JOB — Class Diagram (Domain Model, Service, DAO &amp; Util)" vertex="1">
-          <mxGeometry x="20" y="10" width="2320" height="34" as="geometry" />
+          <mxGeometry x="90" y="10" width="2320" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="c12" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontSize=12;fontStyle=0;fontColor=#475569;" value="Source of Truth: models/, services/, dao/, util/ | catatan_hrd disimpan in-memory (tidak dipersist ke DB), report_path dipersist ke MySQL | AdminSistem.hapus_akun() = soft deactivation via nonaktifkan_akun()" vertex="1">
-          <mxGeometry x="20" y="42" width="2320" height="22" as="geometry" />
+        <mxCell id="c12" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontSize=12;fontStyle=0;fontColor=#475569;" value="Source of Truth: models/, services/, dao/, util/ | catatan_hrd in-memory ke PDF (tidak dipersist ke DB), report_path dipersist ke MySQL | AdminSistem.hapus_akun() -&gt; nonaktifkan_akun(), lalu VerifikasiService.hapus_pengguna() -&gt; PenggunaDAO.delete() (hard delete DB)" vertex="1">
+          <mxGeometry x="90" y="42" width="2320" height="22" as="geometry" />
         </mxCell>
         <mxCell id="sec_domain" parent="1" style="swimlane;startSize=32;fillColor=#F8FAFC;strokeColor=#64748B;strokeWidth=1.5;fontSize=14;fontStyle=1;fontColor=#0F172A;html=1;pointerEvents=0;" value="1. Domain Model &amp; Enumerations (models/ &amp; models/enums.py)" vertex="1">
-          <mxGeometry x="20" y="76" width="2320" height="1834" as="geometry" />
+          <mxGeometry x="90" y="76" width="2320" height="1834" as="geometry" />
         </mxCell>
         <mxCell id="Pengguna" parent="sec_domain" style="swimlane;fontStyle=3;align=center;verticalAlign=middle;startSize=44;fillColor=#E2E8F0;swimlaneFillColor=#FFFFFF;strokeColor=#334155;fontColor=#0F172A;fontSize=12;html=1;collapsible=0;rounded=0;labelBackgroundColor=none;" value="«abstract»&lt;br&gt;Pengguna" vertex="1">
           <mxGeometry x="890" y="48" width="540" height="418" as="geometry" />
@@ -22,7 +22,7 @@
         <mxCell id="Pengguna_s" parent="Pengguna" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#334155;" value="" vertex="1">
           <mxGeometry x="0" y="138" width="540" height="6" as="geometry" />
         </mxCell>
-        <mxCell id="Pengguna_m" parent="Pengguna" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#0F172A;whiteSpace=wrap;" value="+ __init__(id_pengguna : int, nama : str, email : str, password_hash : str, status_aktif : bool = True) : None&lt;br&gt;+ {static} hash_password(password : str) : str&lt;br&gt;# _get_password_hash() : str&lt;br&gt;# _tetapkan_id(id_baru : int) : None&lt;br&gt;+ «property» id_pengguna() : int&lt;br&gt;+ «property/setter» nama : str&lt;br&gt;+ «property/setter» email : str&lt;br&gt;+ «property» status_aktif() : bool&lt;br&gt;+ ubah_profil(nama : str, email : str) : None&lt;br&gt;+ ubah_password(password_lama : str, password_baru : str) : bool&lt;br&gt;+ verifikasi_password(password : str) : bool&lt;br&gt;+ aktifkan_akun() : None&lt;br&gt;+ nonaktifkan_akun() : None&lt;br&gt;+ {abstract} get_role() : str&lt;br&gt;+ {abstract} tampilkan_dashboard() : None" vertex="1">
+        <mxCell id="Pengguna_m" parent="Pengguna" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#0F172A;whiteSpace=wrap;" value="+ __init__(id_pengguna : int, nama : str, email : str, password_hash : str, status_aktif : bool = True) : None&lt;br&gt;+ {static} hash_password(password : str) : str&lt;br&gt;# _get_password_hash() : str&lt;br&gt;# _tetapkan_id(id_baru : int) : None&lt;br&gt;+ «property» id_pengguna() : int&lt;br&gt;+ «property/setter» nama : str&lt;br&gt;+ «property/setter» email : str&lt;br&gt;+ «property» status_aktif() : bool&lt;br&gt;+ ubah_profil(nama : str, email : str) : None&lt;br&gt;+ ubah_password(password_lama : str, password_baru : str) : bool&lt;br&gt;+ verifikasi_password(password : str) : bool&lt;br&gt;+ aktifkan_akun() : None&lt;br&gt;+ nonaktifkan_akun() : None&lt;br&gt;+ «abstract» get_role() : str&lt;br&gt;+ «abstract» tampilkan_dashboard() : None" vertex="1">
           <mxGeometry x="0" y="144" width="540" height="270" as="geometry" />
         </mxCell>
         <mxCell id="User" parent="sec_domain" style="swimlane;fontStyle=1;align=center;verticalAlign=middle;startSize=30;fillColor=#DCFCE7;swimlaneFillColor=#FFFFFF;strokeColor=#166534;fontColor=#0F172A;fontSize=12;html=1;collapsible=0;rounded=0;labelBackgroundColor=none;" value="User" vertex="1">
@@ -62,7 +62,7 @@
           <mxGeometry x="0" y="82" width="515" height="270" as="geometry" />
         </mxCell>
         <mxCell id="AdminSistem" parent="sec_domain" style="swimlane;fontStyle=1;align=center;verticalAlign=middle;startSize=30;fillColor=#FEE2E2;swimlaneFillColor=#FFFFFF;strokeColor=#B91C1C;fontColor=#0F172A;fontSize=12;html=1;collapsible=0;rounded=0;labelBackgroundColor=none;" value="AdminSistem" vertex="1">
-          <mxGeometry x="1765" y="536" width="515" height="276" as="geometry" />
+          <mxGeometry x="1765" y="536" width="515" height="260" as="geometry" />
         </mxCell>
         <mxCell id="AdminSistem_a" parent="AdminSistem" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#1E293B;whiteSpace=wrap;" value="&lt;i&gt;(atribut warisan Pengguna)&lt;/i&gt;" vertex="1">
           <mxGeometry x="0" y="30" width="515" height="30" as="geometry" />
@@ -70,8 +70,8 @@
         <mxCell id="AdminSistem_s" parent="AdminSistem" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#B91C1C;" value="" vertex="1">
           <mxGeometry x="0" y="60" width="515" height="6" as="geometry" />
         </mxCell>
-        <mxCell id="AdminSistem_m" parent="AdminSistem" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#0F172A;whiteSpace=wrap;" value="+ __init__(id_pengguna : int, nama : str, email : str, password_hash : str, status_aktif : bool = True) : None&lt;br&gt;+ verifikasi_pengajuan(pengajuan : PengajuanPerusahaan, disetujui : bool, alasan : str) : Optional[Perusahaan]&lt;br&gt;+ kelola_pengguna(pengguna : Pengguna, status_aktif : bool) : None&lt;br&gt;+ hapus_akun(pengguna : Pengguna) : None  &lt;i&gt;[soft deactivation via nonaktifkan_akun()]&lt;/i&gt;&lt;br&gt;+ kelola_perusahaan(perusahaan : Perusahaan, status : StatusVerifikasi) : None&lt;br&gt;+ pantau_lowongan_global(daftar_lowongan : Optional[list[Lowongan]] = None) : list[Lowongan]&lt;br&gt;+ get_role() : str&lt;br&gt;+ tampilkan_dashboard() : None" vertex="1">
-          <mxGeometry x="0" y="66" width="515" height="206" as="geometry" />
+        <mxCell id="AdminSistem_m" parent="AdminSistem" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#0F172A;whiteSpace=wrap;" value="+ __init__(id_pengguna : int, nama : str, email : str, password_hash : str, status_aktif : bool = True) : None&lt;br&gt;+ verifikasi_pengajuan(pengajuan : PengajuanPerusahaan, disetujui : bool, alasan : str) : Optional[Perusahaan]&lt;br&gt;+ kelola_pengguna(pengguna : Pengguna, status_aktif : bool) : None&lt;br&gt;+ hapus_akun(pengguna : Pengguna) : None  &lt;i&gt;[panggil nonaktifkan_akun()]&lt;/i&gt;&lt;br&gt;+ kelola_perusahaan(perusahaan : Perusahaan, status : StatusVerifikasi) : None&lt;br&gt;+ pantau_lowongan_global(daftar_lowongan : Optional[list[Lowongan]] = None) : list[Lowongan]&lt;br&gt;+ get_role() : str&lt;br&gt;+ tampilkan_dashboard() : None" vertex="1">
+          <mxGeometry x="0" y="66" width="515" height="190" as="geometry" />
         </mxCell>
         <mxCell id="PengajuanPerusahaan" parent="sec_domain" style="swimlane;fontStyle=1;align=center;verticalAlign=middle;startSize=30;fillColor=#FEF3C7;swimlaneFillColor=#FFFFFF;strokeColor=#92400E;fontColor=#0F172A;fontSize=12;html=1;collapsible=0;rounded=0;labelBackgroundColor=none;" value="PengajuanPerusahaan" vertex="1">
           <mxGeometry x="40" y="982" width="515" height="516" as="geometry" />
@@ -264,7 +264,7 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="sec_arch" parent="1" style="swimlane;startSize=32;fillColor=#F8FAFC;strokeColor=#64748B;strokeWidth=1.5;fontSize=14;fontStyle=1;fontColor=#0F172A;html=1;pointerEvents=0;" value="2. Service, DAO &amp; Utility Layer (services/, dao/, util/)" vertex="1">
-          <mxGeometry x="20" y="1940" width="2320" height="2472" as="geometry" />
+          <mxGeometry x="90" y="1940" width="2320" height="2488" as="geometry" />
         </mxCell>
         <mxCell id="AuthService" parent="sec_arch" style="swimlane;fontStyle=1;align=center;verticalAlign=middle;startSize=30;fillColor=#E0E7FF;swimlaneFillColor=#FFFFFF;strokeColor=#3730A3;fontColor=#0F172A;fontSize=12;html=1;collapsible=0;rounded=0;labelBackgroundColor=none;" value="AuthService" vertex="1">
           <mxGeometry x="40" y="52" width="515" height="308" as="geometry" />
@@ -303,7 +303,7 @@
           <mxGeometry x="0" y="82" width="515" height="158" as="geometry" />
         </mxCell>
         <mxCell id="VerifikasiService" parent="sec_arch" style="swimlane;fontStyle=1;align=center;verticalAlign=middle;startSize=30;fillColor=#E0E7FF;swimlaneFillColor=#FFFFFF;strokeColor=#3730A3;fontColor=#0F172A;fontSize=12;html=1;collapsible=0;rounded=0;labelBackgroundColor=none;" value="VerifikasiService" vertex="1">
-          <mxGeometry x="1765" y="52" width="515" height="484" as="geometry" />
+          <mxGeometry x="1765" y="52" width="515" height="500" as="geometry" />
         </mxCell>
         <mxCell id="VerifikasiService_a" parent="VerifikasiService" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#1E293B;whiteSpace=wrap;" value="- __perusahaan_dao : PerusahaanDAO&lt;br&gt;- __pengguna_dao : PenggunaDAO&lt;br&gt;- __lowongan_dao : Optional[LowonganDAO]" vertex="1">
           <mxGeometry x="0" y="30" width="515" height="62" as="geometry" />
@@ -311,35 +311,35 @@
         <mxCell id="VerifikasiService_s" parent="VerifikasiService" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#3730A3;" value="" vertex="1">
           <mxGeometry x="0" y="92" width="515" height="6" as="geometry" />
         </mxCell>
-        <mxCell id="VerifikasiService_m" parent="VerifikasiService" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#0F172A;whiteSpace=wrap;" value="+ __init__(perusahaan_dao : PerusahaanDAO, pengguna_dao : PenggunaDAO, lowongan_dao : Optional[LowonganDAO] = None) : None&lt;br&gt;+ ajukan_perusahaan(user : User, nama : str, alamat : str, email : str, deskripsi : str) : tuple[bool, str]&lt;br&gt;+ daftar_pengajuan() : list[PengajuanPerusahaan]&lt;br&gt;+ proses_verifikasi(admin : AdminSistem, id_pengajuan : int, disetujui : bool, alasan : str = '') : tuple[bool, str]&lt;br&gt;+ daftar_pengguna() : list[Pengguna]&lt;br&gt;+ ubah_status_pengguna(admin : AdminSistem, id_pengguna : int, status_aktif : bool) : tuple[bool, str]&lt;br&gt;+ hapus_pengguna(admin : AdminSistem, id_pengguna : int) : tuple[bool, str]&lt;br&gt;+ daftar_perusahaan() : list[Perusahaan]&lt;br&gt;+ ubah_status_perusahaan(admin : AdminSistem, id_perusahaan : int, status : StatusVerifikasi) : tuple[bool, str]&lt;br&gt;+ kelola_profil_perusahaan(admin_pt : AdminPerusahaan, nama : str, alamat : str, deskripsi : str, email : str) : tuple[bool, str]&lt;br&gt;+ buat_akun_hrd(admin_pt : AdminPerusahaan, nama : str, email : str, password : str, jabatan : str) : tuple[bool, str, Optional[HRD]]&lt;br&gt;+ daftar_hrd_perusahaan(admin_pt : AdminPerusahaan) : list[HRD]&lt;br&gt;# _cari_hrd_perusahaan(admin_pt : AdminPerusahaan, id_hrd : int) : Optional[HRD]&lt;br&gt;+ ubah_jabatan_hrd(admin_pt : AdminPerusahaan, id_hrd : int, jabatan : str) : tuple[bool, str]&lt;br&gt;+ nonaktifkan_hrd(admin_pt : AdminPerusahaan, id_hrd : int) : tuple[bool, str]" vertex="1">
-          <mxGeometry x="0" y="98" width="515" height="382" as="geometry" />
+        <mxCell id="VerifikasiService_m" parent="VerifikasiService" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#0F172A;whiteSpace=wrap;" value="+ __init__(perusahaan_dao : PerusahaanDAO, pengguna_dao : PenggunaDAO, lowongan_dao : Optional[LowonganDAO] = None) : None&lt;br&gt;+ ajukan_perusahaan(user : User, nama : str, alamat : str, email : str, deskripsi : str) : tuple[bool, str]&lt;br&gt;+ daftar_pengajuan() : list[PengajuanPerusahaan]&lt;br&gt;+ proses_verifikasi(admin : AdminSistem, id_pengajuan : int, disetujui : bool, alasan : str = '') : tuple[bool, str]&lt;br&gt;+ daftar_pengguna() : list[Pengguna]&lt;br&gt;+ ubah_status_pengguna(admin : AdminSistem, id_pengguna : int, status_aktif : bool) : tuple[bool, str]&lt;br&gt;+ hapus_pengguna(admin : AdminSistem, id_pengguna : int) : tuple[bool, str]  &lt;i&gt;[hapus_akun() -&gt; PenggunaDAO.delete() = hard delete DB]&lt;/i&gt;&lt;br&gt;+ daftar_perusahaan() : list[Perusahaan]&lt;br&gt;+ ubah_status_perusahaan(admin : AdminSistem, id_perusahaan : int, status : StatusVerifikasi) : tuple[bool, str]&lt;br&gt;+ kelola_profil_perusahaan(admin_pt : AdminPerusahaan, nama : str, alamat : str, deskripsi : str, email : str) : tuple[bool, str]&lt;br&gt;+ buat_akun_hrd(admin_pt : AdminPerusahaan, nama : str, email : str, password : str, jabatan : str) : tuple[bool, str, Optional[HRD]]&lt;br&gt;+ daftar_hrd_perusahaan(admin_pt : AdminPerusahaan) : list[HRD]&lt;br&gt;# _cari_hrd_perusahaan(admin_pt : AdminPerusahaan, id_hrd : int) : Optional[HRD]&lt;br&gt;+ ubah_jabatan_hrd(admin_pt : AdminPerusahaan, id_hrd : int, jabatan : str) : tuple[bool, str]&lt;br&gt;+ nonaktifkan_hrd(admin_pt : AdminPerusahaan, id_hrd : int) : tuple[bool, str]" vertex="1">
+          <mxGeometry x="0" y="98" width="515" height="398" as="geometry" />
         </mxCell>
         <mxCell id="PenggunaDAO" parent="sec_arch" style="swimlane;fontStyle=3;align=center;verticalAlign=middle;startSize=44;fillColor=#E2E8F0;swimlaneFillColor=#FFFFFF;strokeColor=#475569;fontColor=#0F172A;fontSize=12;html=1;collapsible=0;rounded=0;labelBackgroundColor=none;" value="«abstract»&lt;br&gt;PenggunaDAO" vertex="1">
-          <mxGeometry x="40" y="606" width="515" height="158" as="geometry" />
+          <mxGeometry x="40" y="622" width="515" height="158" as="geometry" />
         </mxCell>
-        <mxCell id="PenggunaDAO_m" parent="PenggunaDAO" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#0F172A;whiteSpace=wrap;" value="+ {abstract} find_by_id(id_pengguna : int) : Optional[Pengguna]&lt;br&gt;+ {abstract} find_by_email(email : str) : Optional[Pengguna]&lt;br&gt;+ {abstract} find_all() : list[Pengguna]&lt;br&gt;+ {abstract} insert(pengguna : Pengguna) : Pengguna&lt;br&gt;+ {abstract} update(pengguna : Pengguna) : bool&lt;br&gt;+ {abstract} delete(id_pengguna : int) : bool" vertex="1">
+        <mxCell id="PenggunaDAO_m" parent="PenggunaDAO" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#0F172A;whiteSpace=wrap;" value="+ «abstract» find_by_id(id_pengguna : int) : Optional[Pengguna]&lt;br&gt;+ «abstract» find_by_email(email : str) : Optional[Pengguna]&lt;br&gt;+ «abstract» find_all() : list[Pengguna]&lt;br&gt;+ «abstract» insert(pengguna : Pengguna) : Pengguna&lt;br&gt;+ «abstract» update(pengguna : Pengguna) : bool&lt;br&gt;+ «abstract» delete(id_pengguna : int) : bool" vertex="1">
           <mxGeometry x="0" y="44" width="515" height="110" as="geometry" />
         </mxCell>
         <mxCell id="LowonganDAO" parent="sec_arch" style="swimlane;fontStyle=3;align=center;verticalAlign=middle;startSize=44;fillColor=#E2E8F0;swimlaneFillColor=#FFFFFF;strokeColor=#475569;fontColor=#0F172A;fontSize=12;html=1;collapsible=0;rounded=0;labelBackgroundColor=none;" value="«abstract»&lt;br&gt;LowonganDAO" vertex="1">
-          <mxGeometry x="615" y="606" width="515" height="158" as="geometry" />
+          <mxGeometry x="615" y="622" width="515" height="158" as="geometry" />
         </mxCell>
-        <mxCell id="LowonganDAO_m" parent="LowonganDAO" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#0F172A;whiteSpace=wrap;" value="+ {abstract} find_by_id(id_lowongan : int) : Optional[Lowongan]&lt;br&gt;+ {abstract} find_all() : list[Lowongan]&lt;br&gt;+ {abstract} find_by_perusahaan(id_perusahaan : int) : list[Lowongan]&lt;br&gt;+ {abstract} insert(lowongan : Lowongan) : Lowongan&lt;br&gt;+ {abstract} update(lowongan : Lowongan) : bool&lt;br&gt;+ {abstract} tutup_semua_by_perusahaan(id_perusahaan : int) : int" vertex="1">
+        <mxCell id="LowonganDAO_m" parent="LowonganDAO" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#0F172A;whiteSpace=wrap;" value="+ «abstract» find_by_id(id_lowongan : int) : Optional[Lowongan]&lt;br&gt;+ «abstract» find_all() : list[Lowongan]&lt;br&gt;+ «abstract» find_by_perusahaan(id_perusahaan : int) : list[Lowongan]&lt;br&gt;+ «abstract» insert(lowongan : Lowongan) : Lowongan&lt;br&gt;+ «abstract» update(lowongan : Lowongan) : bool&lt;br&gt;+ «abstract» tutup_semua_by_perusahaan(id_perusahaan : int) : int" vertex="1">
           <mxGeometry x="0" y="44" width="515" height="110" as="geometry" />
         </mxCell>
         <mxCell id="LamaranDAO" parent="sec_arch" style="swimlane;fontStyle=3;align=center;verticalAlign=middle;startSize=44;fillColor=#E2E8F0;swimlaneFillColor=#FFFFFF;strokeColor=#475569;fontColor=#0F172A;fontSize=12;html=1;collapsible=0;rounded=0;labelBackgroundColor=none;" value="«abstract»&lt;br&gt;LamaranDAO" vertex="1">
-          <mxGeometry x="1190" y="606" width="515" height="174" as="geometry" />
+          <mxGeometry x="1190" y="622" width="515" height="174" as="geometry" />
         </mxCell>
-        <mxCell id="LamaranDAO_m" parent="LamaranDAO" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#0F172A;whiteSpace=wrap;" value="+ {abstract} find_by_id(id_lamaran : int) : Optional[Lamaran]&lt;br&gt;+ {abstract} find_all() : list[Lamaran]&lt;br&gt;+ {abstract} find_by_user(id_user : int) : list[Lamaran]&lt;br&gt;+ {abstract} find_by_perusahaan(id_perusahaan : int) : list[Lamaran]&lt;br&gt;+ {abstract} cek_sudah_melamar(id_user : int, id_lowongan : int) : bool&lt;br&gt;+ {abstract} insert(lamaran : Lamaran) : Lamaran&lt;br&gt;+ {abstract} update_status(lamaran : Lamaran) : bool" vertex="1">
+        <mxCell id="LamaranDAO_m" parent="LamaranDAO" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#0F172A;whiteSpace=wrap;" value="+ «abstract» find_by_id(id_lamaran : int) : Optional[Lamaran]&lt;br&gt;+ «abstract» find_all() : list[Lamaran]&lt;br&gt;+ «abstract» find_by_user(id_user : int) : list[Lamaran]&lt;br&gt;+ «abstract» find_by_perusahaan(id_perusahaan : int) : list[Lamaran]&lt;br&gt;+ «abstract» cek_sudah_melamar(id_user : int, id_lowongan : int) : bool&lt;br&gt;+ «abstract» insert(lamaran : Lamaran) : Lamaran&lt;br&gt;+ «abstract» update_status(lamaran : Lamaran) : bool" vertex="1">
           <mxGeometry x="0" y="44" width="515" height="126" as="geometry" />
         </mxCell>
         <mxCell id="PerusahaanDAO" parent="sec_arch" style="swimlane;fontStyle=3;align=center;verticalAlign=middle;startSize=44;fillColor=#E2E8F0;swimlaneFillColor=#FFFFFF;strokeColor=#475569;fontColor=#0F172A;fontSize=12;html=1;collapsible=0;rounded=0;labelBackgroundColor=none;" value="«abstract»&lt;br&gt;PerusahaanDAO" vertex="1">
-          <mxGeometry x="1765" y="606" width="515" height="270" as="geometry" />
+          <mxGeometry x="1765" y="622" width="515" height="270" as="geometry" />
         </mxCell>
-        <mxCell id="PerusahaanDAO_m" parent="PerusahaanDAO" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#0F172A;whiteSpace=wrap;" value="+ {abstract} find_by_id(id_perusahaan : int) : Optional[Perusahaan]&lt;br&gt;+ {abstract} find_all() : list[Perusahaan]&lt;br&gt;+ {abstract} insert_perusahaan(perusahaan : Perusahaan) : Perusahaan&lt;br&gt;+ {abstract} update_perusahaan(perusahaan : Perusahaan) : bool&lt;br&gt;+ {abstract} find_pengajuan_by_id(id_pengajuan : int) : Optional[PengajuanPerusahaan]&lt;br&gt;+ {abstract} find_all_pengajuan() : list[PengajuanPerusahaan]&lt;br&gt;+ {abstract} ada_pengajuan_pending(id_pemohon : int) : bool&lt;br&gt;+ {abstract} insert_pengajuan(pengajuan : PengajuanPerusahaan) : PengajuanPerusahaan&lt;br&gt;+ {abstract} simpan_perusahaan_dan_pengajuan(perusahaan : Perusahaan, pengajuan : PengajuanPerusahaan) : Perusahaan&lt;br&gt;+ {abstract} update_status_pengajuan(pengajuan : PengajuanPerusahaan) : bool" vertex="1">
+        <mxCell id="PerusahaanDAO_m" parent="PerusahaanDAO" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#0F172A;whiteSpace=wrap;" value="+ «abstract» find_by_id(id_perusahaan : int) : Optional[Perusahaan]&lt;br&gt;+ «abstract» find_all() : list[Perusahaan]&lt;br&gt;+ «abstract» insert_perusahaan(perusahaan : Perusahaan) : Perusahaan&lt;br&gt;+ «abstract» update_perusahaan(perusahaan : Perusahaan) : bool&lt;br&gt;+ «abstract» find_pengajuan_by_id(id_pengajuan : int) : Optional[PengajuanPerusahaan]&lt;br&gt;+ «abstract» find_all_pengajuan() : list[PengajuanPerusahaan]&lt;br&gt;+ «abstract» ada_pengajuan_pending(id_pemohon : int) : bool&lt;br&gt;+ «abstract» insert_pengajuan(pengajuan : PengajuanPerusahaan) : PengajuanPerusahaan&lt;br&gt;+ «abstract» simpan_perusahaan_dan_pengajuan(perusahaan : Perusahaan, pengajuan : PengajuanPerusahaan) : Perusahaan&lt;br&gt;+ «abstract» update_status_pengajuan(pengajuan : PengajuanPerusahaan) : bool" vertex="1">
           <mxGeometry x="0" y="44" width="515" height="222" as="geometry" />
         </mxCell>
         <mxCell id="PenggunaDAOImpl" parent="sec_arch" style="swimlane;fontStyle=1;align=center;verticalAlign=middle;startSize=30;fillColor=#CCFBF1;swimlaneFillColor=#FFFFFF;strokeColor=#0F766E;fontColor=#0F172A;fontSize=12;html=1;collapsible=0;rounded=0;labelBackgroundColor=none;" value="PenggunaDAOImpl" vertex="1">
-          <mxGeometry x="40" y="941" width="515" height="260" as="geometry" />
+          <mxGeometry x="40" y="957" width="515" height="260" as="geometry" />
         </mxCell>
         <mxCell id="PenggunaDAOImpl_a" parent="PenggunaDAOImpl" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#1E293B;whiteSpace=wrap;" value="# {static} _SELECT_BASE : str&lt;br&gt;- __get_connection : Callable" vertex="1">
           <mxGeometry x="0" y="30" width="515" height="46" as="geometry" />
@@ -347,11 +347,11 @@
         <mxCell id="PenggunaDAOImpl_s" parent="PenggunaDAOImpl" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#0F766E;" value="" vertex="1">
           <mxGeometry x="0" y="76" width="515" height="6" as="geometry" />
         </mxCell>
-        <mxCell id="PenggunaDAOImpl_m" parent="PenggunaDAOImpl" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#0F172A;whiteSpace=wrap;" value="+ __init__(connection_factory : Callable = DatabaseConnection.get_connection) : None&lt;br&gt;# {static} _extract_sti_fields(pengguna : Pengguna) : tuple&lt;br&gt;# {static} _map_row_to_pengguna(row : dict) : Pengguna&lt;br&gt;+ find_by_id(id_pengguna : int) : Optional[Pengguna]&lt;br&gt;+ find_by_email(email : str) : Optional[Pengguna]&lt;br&gt;+ find_all() : list[Pengguna]&lt;br&gt;+ insert(pengguna : Pengguna) : Pengguna&lt;br&gt;+ update(pengguna : Pengguna) : bool  &lt;i&gt;[Promosi User -&gt; AdminPerusahaan]&lt;/i&gt;&lt;br&gt;+ delete(id_pengguna : int) : bool" vertex="1">
+        <mxCell id="PenggunaDAOImpl_m" parent="PenggunaDAOImpl" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#0F172A;whiteSpace=wrap;" value="+ __init__(connection_factory : Callable = DatabaseConnection.get_connection) : None&lt;br&gt;# {static} _extract_sti_fields(pengguna : Pengguna) : tuple&lt;br&gt;# {static} _map_row_to_pengguna(row : dict) : Pengguna&lt;br&gt;+ find_by_id(id_pengguna : int) : Optional[Pengguna]&lt;br&gt;+ find_by_email(email : str) : Optional[Pengguna]&lt;br&gt;+ find_all() : list[Pengguna]&lt;br&gt;+ insert(pengguna : Pengguna) : Pengguna&lt;br&gt;+ update(pengguna : Pengguna) : bool  &lt;i&gt;[Promosi User -&gt; AdminPerusahaan]&lt;/i&gt;&lt;br&gt;+ delete(id_pengguna : int) : bool  &lt;i&gt;[DELETE FROM pengguna (hard delete DB)]&lt;/i&gt;" vertex="1">
           <mxGeometry x="0" y="82" width="515" height="174" as="geometry" />
         </mxCell>
         <mxCell id="LowonganDAOImpl" parent="sec_arch" style="swimlane;fontStyle=1;align=center;verticalAlign=middle;startSize=30;fillColor=#CCFBF1;swimlaneFillColor=#FFFFFF;strokeColor=#0F766E;fontColor=#0F172A;fontSize=12;html=1;collapsible=0;rounded=0;labelBackgroundColor=none;" value="LowonganDAOImpl" vertex="1">
-          <mxGeometry x="615" y="941" width="515" height="244" as="geometry" />
+          <mxGeometry x="615" y="957" width="515" height="244" as="geometry" />
         </mxCell>
         <mxCell id="LowonganDAOImpl_a" parent="LowonganDAOImpl" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#1E293B;whiteSpace=wrap;" value="# {static} _SELECT_BASE : str&lt;br&gt;- __get_connection : Callable" vertex="1">
           <mxGeometry x="0" y="30" width="515" height="46" as="geometry" />
@@ -363,7 +363,7 @@
           <mxGeometry x="0" y="82" width="515" height="158" as="geometry" />
         </mxCell>
         <mxCell id="LamaranDAOImpl" parent="sec_arch" style="swimlane;fontStyle=1;align=center;verticalAlign=middle;startSize=30;fillColor=#CCFBF1;swimlaneFillColor=#FFFFFF;strokeColor=#0F766E;fontColor=#0F172A;fontSize=12;html=1;collapsible=0;rounded=0;labelBackgroundColor=none;" value="LamaranDAOImpl" vertex="1">
-          <mxGeometry x="1190" y="941" width="515" height="260" as="geometry" />
+          <mxGeometry x="1190" y="957" width="515" height="260" as="geometry" />
         </mxCell>
         <mxCell id="LamaranDAOImpl_a" parent="LamaranDAOImpl" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#1E293B;whiteSpace=wrap;" value="# {static} _SELECT_BASE : str&lt;br&gt;- __get_connection : Callable" vertex="1">
           <mxGeometry x="0" y="30" width="515" height="46" as="geometry" />
@@ -375,7 +375,7 @@
           <mxGeometry x="0" y="82" width="515" height="174" as="geometry" />
         </mxCell>
         <mxCell id="PerusahaanDAOImpl" parent="sec_arch" style="swimlane;fontStyle=1;align=center;verticalAlign=middle;startSize=30;fillColor=#CCFBF1;swimlaneFillColor=#FFFFFF;strokeColor=#0F766E;fontColor=#0F172A;fontSize=12;html=1;collapsible=0;rounded=0;labelBackgroundColor=none;" value="PerusahaanDAOImpl" vertex="1">
-          <mxGeometry x="1765" y="941" width="515" height="340" as="geometry" />
+          <mxGeometry x="1765" y="957" width="515" height="340" as="geometry" />
         </mxCell>
         <mxCell id="PerusahaanDAOImpl_a" parent="PerusahaanDAOImpl" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#1E293B;whiteSpace=wrap;" value="# {static} _SELECT_PENGAJUAN : str&lt;br&gt;- __get_connection : Callable" vertex="1">
           <mxGeometry x="0" y="30" width="515" height="46" as="geometry" />
@@ -387,7 +387,7 @@
           <mxGeometry x="0" y="82" width="515" height="254" as="geometry" />
         </mxCell>
         <mxCell id="Session" parent="sec_arch" style="swimlane;fontStyle=1;align=center;verticalAlign=middle;startSize=30;fillColor=#F1F5F9;swimlaneFillColor=#FFFFFF;strokeColor=#475569;fontColor=#0F172A;fontSize=12;html=1;collapsible=0;rounded=0;labelBackgroundColor=none;" value="Session" vertex="1">
-          <mxGeometry x="40" y="1356" width="310" height="180" as="geometry" />
+          <mxGeometry x="40" y="1372" width="310" height="180" as="geometry" />
         </mxCell>
         <mxCell id="Session_a" parent="Session" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#1E293B;whiteSpace=wrap;" value="- __pengguna_aktif : Optional[Pengguna]" vertex="1">
           <mxGeometry x="0" y="30" width="310" height="30" as="geometry" />
@@ -399,13 +399,13 @@
           <mxGeometry x="0" y="66" width="310" height="110" as="geometry" />
         </mxCell>
         <mxCell id="Validator" parent="sec_arch" style="swimlane;fontStyle=1;align=center;verticalAlign=middle;startSize=30;fillColor=#F1F5F9;swimlaneFillColor=#FFFFFF;strokeColor=#475569;fontColor=#0F172A;fontSize=12;html=1;collapsible=0;rounded=0;labelBackgroundColor=none;" value="Validator" vertex="1">
-          <mxGeometry x="375" y="1356" width="390" height="128" as="geometry" />
+          <mxGeometry x="375" y="1372" width="390" height="128" as="geometry" />
         </mxCell>
         <mxCell id="Validator_m" parent="Validator" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#0F172A;whiteSpace=wrap;" value="+ {static} cek_teks(nilai : str, nama_field : str = 'Input') : str&lt;br&gt;+ {static} cek_email(email : str) : str&lt;br&gt;+ {static} cek_rentang_gaji(gaji_min : float, gaji_max : float) : tuple[float, float]" vertex="1">
           <mxGeometry x="0" y="30" width="390" height="94" as="geometry" />
         </mxCell>
         <mxCell id="DatabaseConnection" parent="sec_arch" style="swimlane;fontStyle=1;align=center;verticalAlign=middle;startSize=30;fillColor=#F1F5F9;swimlaneFillColor=#FFFFFF;strokeColor=#475569;fontColor=#0F172A;fontSize=12;html=1;collapsible=0;rounded=0;labelBackgroundColor=none;" value="DatabaseConnection" vertex="1">
-          <mxGeometry x="790" y="1356" width="280" height="164" as="geometry" />
+          <mxGeometry x="790" y="1372" width="280" height="164" as="geometry" />
         </mxCell>
         <mxCell id="DatabaseConnection_a" parent="DatabaseConnection" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#1E293B;whiteSpace=wrap;" value="+ {static} HOST : str = 'localhost'&lt;br&gt;+ {static} PORT : int = 3306&lt;br&gt;+ {static} USER : str = 'root'&lt;br&gt;+ {static} PASSWORD : str = ''&lt;br&gt;+ {static} DATABASE : str = 'get_a_job_db'" vertex="1">
           <mxGeometry x="0" y="30" width="280" height="94" as="geometry" />
@@ -417,7 +417,7 @@
           <mxGeometry x="0" y="130" width="280" height="30" as="geometry" />
         </mxCell>
         <mxCell id="ReportGenerator" parent="sec_arch" style="swimlane;fontStyle=1;align=center;verticalAlign=middle;startSize=30;fillColor=#FFEDD5;swimlaneFillColor=#FFFFFF;strokeColor=#C2410C;fontColor=#0F172A;fontSize=12;html=1;collapsible=0;rounded=0;labelBackgroundColor=none;" value="ReportGenerator" vertex="1">
-          <mxGeometry x="1095" y="1356" width="620" height="292" as="geometry" />
+          <mxGeometry x="1095" y="1372" width="620" height="292" as="geometry" />
         </mxCell>
         <mxCell id="ReportGenerator_a" parent="ReportGenerator" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#1E293B;whiteSpace=wrap;" value="+ {static} QR_TARGET_URL : str&lt;br&gt;# {static} _BULAN_ID : tuple&lt;br&gt;# {static} _BULAN_ROMAWI : tuple" vertex="1">
           <mxGeometry x="0" y="30" width="620" height="62" as="geometry" />
@@ -429,7 +429,7 @@
           <mxGeometry x="0" y="98" width="620" height="190" as="geometry" />
         </mxCell>
         <mxCell id="CLITheme" parent="sec_arch" style="swimlane;fontStyle=1;align=center;verticalAlign=middle;startSize=30;fillColor=#F1F5F9;swimlaneFillColor=#FFFFFF;strokeColor=#475569;fontColor=#0F172A;fontSize=12;html=1;collapsible=0;rounded=0;labelBackgroundColor=none;" value="CLITheme" vertex="1">
-          <mxGeometry x="1740" y="1356" width="540" height="1076" as="geometry" />
+          <mxGeometry x="1740" y="1372" width="540" height="1076" as="geometry" />
         </mxCell>
         <mxCell id="CLITheme_a" parent="CLITheme" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#1E293B;whiteSpace=wrap;" value="+ {static} RESET, BOLD, DIM : str&lt;br&gt;+ {static} RED, GREEN, YELLOW, BLUE, MAGENTA, CYAN, WHITE : str&lt;br&gt;+ {static} ROLE_COLORS : dict&lt;br&gt;+ {static} ASCII_LOGO : tuple&lt;br&gt;+ {static} BORDER_COLOR_A : tuple = (89, 181, 247)&lt;br&gt;+ {static} BORDER_COLOR_B : tuple = (255, 19, 240)&lt;br&gt;+ {static} MENU_POINTER : str = '⚡'&lt;br&gt;+ {static} ROLE_HEX : dict&lt;br&gt;# {static} _BORDER_CHARS : frozenset&lt;br&gt;# {static} _ANSI_RE : re.Pattern&lt;br&gt;# {static} _rgb_phase : float = 0.0&lt;br&gt;# {static} _anim_box : dict | None = None" vertex="1">
           <mxGeometry x="0" y="30" width="540" height="206" as="geometry" />
@@ -440,8 +440,8 @@
         <mxCell id="CLITheme_m" parent="CLITheme" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#0F172A;whiteSpace=wrap;" value="+ «classmethod» warna_role(role : str) : str&lt;br&gt;# {static} _is_interactive() : bool&lt;br&gt;# «classmethod» _render_rgb_logo(phase : float) : str&lt;br&gt;+ «classmethod» ascii_header() : None&lt;br&gt;# «classmethod» _interpolasi_border(x : int, y : int, lebar : int, phase : float) : tuple[int, int, int]&lt;br&gt;# «classmethod» _warnai_garis_tabel(raw_lines : list[str], phase : float) : list[str]&lt;br&gt;# «classmethod» _render_rich_lines(renderable) : list[str]&lt;br&gt;# «classmethod» _catat_baris(jumlah : int) : None&lt;br&gt;# «classmethod» _rainbow_worker(stop_event : threading.Event, interval : float = 0.08) : None&lt;br&gt;+ «classmethod» input(prompt : str = '') : str&lt;br&gt;+ «classmethod» input_dengan_saran(pesan : str, daftar_saran : list[tuple[str, str, str]], role : str = 'GUEST', placeholder : str = 'kosongkan = semua') : str&lt;br&gt;# {static} _hapus_layar_penuh() : None&lt;br&gt;+ «classmethod» transisi(label : str = 'Berpindah menu') : None&lt;br&gt;+ «classmethod» clear(label_transisi : str = 'Berpindah menu') : None&lt;br&gt;+ «classmethod» jeda(pesan : str = 'Tekan [Enter] untuk kembali...') : None&lt;br&gt;+ «classmethod» banner(judul : str, info_baris : list[str], role : str = 'GUEST') : None&lt;br&gt;+ «classmethod» menu_opsi(nomor : str, teks : str, role : str = 'GUEST') : None&lt;br&gt;+ «classmethod» pilih_menu(pesan : str, opsi : list[tuple[str, str]], role : str = 'GUEST', pointer : str | None = None, tampilkan_opsi_fallback : bool = True) : str&lt;br&gt;+ «classmethod» konfirmasi_panah(pesan : str, role : str = 'GUEST', default : bool = True, label_ya : str = 'Ya', label_tidak : str = 'Tidak') : bool&lt;br&gt;+ «classmethod» section(judul : str, role : str = 'GUEST', subjudul : str = '') : None&lt;br&gt;+ «classmethod» kartu(judul : str, baris : list[tuple[str, str]], role : str = 'GUEST') : None&lt;br&gt;+ «classmethod» sukses(pesan : str) : None&lt;br&gt;+ «classmethod» gagal(pesan : str) : None&lt;br&gt;+ «classmethod» info(pesan : str) : None&lt;br&gt;+ «classmethod» tampilkan_hasil(ok : bool, pesan : str) : None&lt;br&gt;+ «classmethod» status_badge(status : str) : str&lt;br&gt;# {static} _rich_status(status : str) : str&lt;br&gt;# «classmethod» _tampilkan_tabel(judul : str, kolom : list[dict], baris_data : list[tuple[str, ...]]) : None&lt;br&gt;+ «classmethod» tabel_lowongan(daftar_lowongan : list[Lowongan], judul : str = 'Daftar Lowongan Tersedia', tampilkan_perusahaan : bool = True) : None&lt;br&gt;+ «classmethod» tabel_lamaran_user(daftar_lamaran : list[Lamaran], judul : str = 'Riwayat &amp; Status Lamaran Saya') : None&lt;br&gt;+ «classmethod» tabel_lamaran_hrd(daftar_lamaran : list[Lamaran], judul : str = 'Daftar Lamaran Masuk') : None&lt;br&gt;+ «classmethod» tabel_hrd(daftar_hrd : list, judul : str = 'Daftar Akun HRD') : None&lt;br&gt;+ «classmethod» tabel_pengguna(daftar_pengguna : list, judul : str = 'Daftar Pengguna Sistem') : None&lt;br&gt;+ «classmethod» tabel_perusahaan(daftar_pt : list, judul : str = 'Daftar Perusahaan') : None&lt;br&gt;+ «classmethod» tabel_pengajuan(daftar_pengajuan : list, judul : str = 'Daftar Pengajuan Perusahaan') : None&lt;br&gt;+ «classmethod» panel_detail(judul : str, baris : list[tuple[str, str]], border_style : str = 'green') : None" vertex="1">
           <mxGeometry x="0" y="242" width="540" height="830" as="geometry" />
         </mxCell>
-        <mxCell id="_SaranCompleter" parent="sec_arch" style="swimlane;fontStyle=1;align=center;verticalAlign=middle;startSize=30;fillColor=#F1F5F9;swimlaneFillColor=#FFFFFF;strokeColor=#475569;fontColor=#0F172A;fontSize=12;html=1;collapsible=0;rounded=0;labelBackgroundColor=none;" value="«Completer»&lt;br&gt;_SaranCompleter" vertex="1">
-          <mxGeometry x="1095" y="1718" width="300" height="132" as="geometry" />
+        <mxCell id="_SaranCompleter" parent="sec_arch" style="swimlane;fontStyle=1;align=center;verticalAlign=middle;startSize=30;fillColor=#F1F5F9;swimlaneFillColor=#FFFFFF;strokeColor=#475569;fontColor=#0F172A;fontSize=12;html=1;collapsible=0;rounded=0;labelBackgroundColor=none;" value="_SaranCompleter&lt;br&gt;&lt;i&gt;(extends Completer)&lt;/i&gt;" vertex="1">
+          <mxGeometry x="1095" y="1734" width="300" height="132" as="geometry" />
         </mxCell>
         <mxCell id="_SaranCompleter_a" parent="_SaranCompleter" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#1E293B;whiteSpace=wrap;" value="# _daftar_saran : list[tuple[str, str, str]]" vertex="1">
           <mxGeometry x="0" y="30" width="300" height="30" as="geometry" />
@@ -452,8 +452,8 @@
         <mxCell id="_SaranCompleter_m" parent="_SaranCompleter" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#0F172A;whiteSpace=wrap;" value="+ __init__(daftar_saran : list[tuple[str, str, str]]) : None&lt;br&gt;+ get_completions(document, complete_event)" vertex="1">
           <mxGeometry x="0" y="66" width="300" height="62" as="geometry" />
         </mxCell>
-        <mxCell id="_SaranAutoSuggest" parent="sec_arch" style="swimlane;fontStyle=1;align=center;verticalAlign=middle;startSize=30;fillColor=#F1F5F9;swimlaneFillColor=#FFFFFF;strokeColor=#475569;fontColor=#0F172A;fontSize=12;html=1;collapsible=0;rounded=0;labelBackgroundColor=none;" value="«AutoSuggest»&lt;br&gt;_SaranAutoSuggest" vertex="1">
-          <mxGeometry x="1415" y="1718" width="300" height="132" as="geometry" />
+        <mxCell id="_SaranAutoSuggest" parent="sec_arch" style="swimlane;fontStyle=1;align=center;verticalAlign=middle;startSize=30;fillColor=#F1F5F9;swimlaneFillColor=#FFFFFF;strokeColor=#475569;fontColor=#0F172A;fontSize=12;html=1;collapsible=0;rounded=0;labelBackgroundColor=none;" value="_SaranAutoSuggest&lt;br&gt;&lt;i&gt;(extends AutoSuggest)&lt;/i&gt;" vertex="1">
+          <mxGeometry x="1415" y="1734" width="300" height="132" as="geometry" />
         </mxCell>
         <mxCell id="_SaranAutoSuggest_a" parent="_SaranAutoSuggest" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=8;spacingRight=6;spacingTop=5;fontSize=11;fontColor=#1E293B;whiteSpace=wrap;" value="# _daftar_saran : list[tuple[str, str, str]]" vertex="1">
           <mxGeometry x="0" y="30" width="300" height="30" as="geometry" />
@@ -486,7 +486,7 @@
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="22" y="172" />
-              <mxPoint x="22" y="1426" />
+              <mxPoint x="22" y="1442" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -497,8 +497,8 @@
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="580" y="252" />
-              <mxPoint x="580" y="1331" />
-              <mxPoint x="570" y="1331" />
+              <mxPoint x="580" y="1347" />
+              <mxPoint x="570" y="1347" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -532,8 +532,8 @@
         <mxCell id="c42" edge="1" parent="sec_arch" source="VerifikasiService" target="PenggunaDAO" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;fontColor=#1E293B;labelBackgroundColor=default;defaultLabelBackgroundColor=page;endArrow=open;endSize=10;strokeColor=#3730A3;exitX=0.1;exitY=1;entryX=0.9;entryY=0;" value="">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1817" y="584" />
-              <mxPoint x="503" y="584" />
+              <mxPoint x="1817" y="600" />
+              <mxPoint x="503" y="600" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -543,8 +543,8 @@
         <mxCell id="c42b" edge="1" parent="sec_arch" source="VerifikasiService" target="LowonganDAO" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;fontColor=#1E293B;labelBackgroundColor=default;defaultLabelBackgroundColor=page;endArrow=open;endSize=10;strokeColor=#3730A3;exitX=0.2;exitY=1;entryX=0.95;entryY=0;" value="">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1869" y="566" />
-              <mxPoint x="1104" y="566" />
+              <mxPoint x="1869" y="582" />
+              <mxPoint x="1104" y="582" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -572,8 +572,42 @@
         <mxCell id="c49" edge="1" parent="sec_arch" source="CLITheme" target="_SaranCompleter" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;fontColor=#1E293B;labelBackgroundColor=default;defaultLabelBackgroundColor=page;dashed=1;endArrow=open;endSize=10;strokeColor=#475569;exitX=0;exitY=0.45;entryX=0.5;entryY=1;labelPlacement=auto;" value="«use»">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1725" y="1918" />
-              <mxPoint x="1245" y="1918" />
+              <mxPoint x="1725" y="1934" />
+              <mxPoint x="1245" y="1934" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c50" edge="1" parent="1" source="AuthService" target="User" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;fontColor=#1E293B;labelBackgroundColor=default;defaultLabelBackgroundColor=page;dashed=1;endArrow=open;endSize=10;strokeColor=#3730A3;exitX=0;exitY=0.3;entryX=0;entryY=0.5;labelPlacement=auto;" value="«use / create»">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="56" y="2067" />
+              <mxPoint x="56" y="752" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c51" edge="1" parent="1" source="AuthService" target="Pengguna" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;fontColor=#1E293B;labelBackgroundColor=default;defaultLabelBackgroundColor=page;dashed=1;endArrow=open;endSize=10;strokeColor=#3730A3;exitX=0;exitY=0.15;entryX=0;entryY=0.5;labelPlacement=auto;" value="«use»">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="24" y="2037" />
+              <mxPoint x="24" y="333" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c52" edge="1" parent="1" source="VerifikasiService" target="HRD" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;fontColor=#1E293B;labelBackgroundColor=default;defaultLabelBackgroundColor=page;dashed=1;endArrow=open;endSize=10;strokeColor=#3730A3;exitX=1;exitY=0.25;entryX=0.85;entryY=0;labelPlacement=auto;" value="«use»">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2445" y="2082" />
+              <mxPoint x="2445" y="587" />
+              <mxPoint x="1717" y="587" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c53" edge="1" parent="1" source="VerifikasiService" target="AdminPerusahaan" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=11;fontColor=#1E293B;labelBackgroundColor=default;defaultLabelBackgroundColor=page;dashed=1;endArrow=open;endSize=10;strokeColor=#3730A3;exitX=1;exitY=0.45;entryX=0.18;entryY=0;labelPlacement=auto;" value="«create / use»">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2495" y="2152" />
+              <mxPoint x="2495" y="567" />
+              <mxPoint x="797" y="567" />
             </Array>
           </mxGeometry>
         </mxCell>
