@@ -6,6 +6,7 @@ from contextlib import contextmanager
 import math
 import os
 import re
+import shutil
 import sys
 import threading
 import time
@@ -132,6 +133,8 @@ class CLITheme:
     )
     BORDER_COLOR_A = (89, 181, 247)   # #59B5F7
     BORDER_COLOR_B = (255, 19, 240)   # #FF13F0
+    PREAUTH_BORDER_HEX = "#304B8E"
+    BORDER_WHITE_HEX = "#FFFFFF"
     MENU_POINTER = "⚡"
     ROLE_HEX = {
         "ADMIN_SISTEM": "#EF4444",
@@ -140,10 +143,13 @@ class CLITheme:
         "USER": "#22C55E",
         "GUEST": "#59B5F7",
     }
-    _BORDER_CHARS = frozenset("─│┌┐└┘├┤┬┴┼╭╮╰╯")
+    _BORDER_CHARS = frozenset("─│┌┐└┘├┤┬┴┼╭╮╰╯╔═╗╠║╚╝╣╦╩╬")
     _ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
     _rgb_phase = 0.0
+    _active_role = "GUEST"
+    _next_row = 1
     _anim_box: dict | None = None
+    _anim_regions: list[dict] = []
     _anim_lock = threading.Lock()
 
     @classmethod
@@ -155,7 +161,47 @@ class CLITheme:
         return sys.stdin.isatty() and sys.stdout.isatty()
 
     @classmethod
+    def _supports_truecolor(cls) -> bool:
+        """Deteksi dukungan ANSI truecolor (24-bit) pada terminal aktif."""
+        if os.environ.get("NO_COLOR"):
+            return False
+        if not cls._is_interactive():
+            return False
+        colorterm = os.environ.get("COLORTERM", "").lower()
+        if colorterm in ("truecolor", "24bit"):
+            return True
+        term = os.environ.get("TERM", "").lower()
+        if any(
+            tok in term
+            for tok in ("24bit", "truecolor", "direct", "kitty", "wezterm", "alacritty", "ghostty", "256color")
+        ):
+            return True
+        if os.name == "nt":
+            return True
+        return bool(os.environ.get("WT_SESSION") or os.environ.get("TERM_PROGRAM"))
+
+    @staticmethod
+    def _hex_ke_rgb(hex_color: str) -> tuple[int, int, int]:
+        kode = hex_color.strip().lstrip("#")
+        if len(kode) != 6:
+            return (48, 75, 142)
+        return (int(kode[0:2], 16), int(kode[2:4], 16), int(kode[4:6], 16))
+
+    @classmethod
+    def _border_palette(cls, role: str) -> tuple[tuple[int, int, int], tuple[int, int, int]]:
+        """Kembalikan pasangan warna border (base_role_rgb, #FFFFFF) sesuai role/pra-auth."""
+        if role == "GUEST" or role not in ("USER", "ADMIN_PERUSAHAAN", "HRD", "ADMIN_SISTEM"):
+            base_hex = cls.PREAUTH_BORDER_HEX
+        else:
+            base_hex = cls.ROLE_HEX[role]
+        return cls._hex_ke_rgb(base_hex), cls._hex_ke_rgb(cls.BORDER_WHITE_HEX)
+
+    @classmethod
     def _render_rgb_logo(cls, phase: float) -> str:
+        if not cls._supports_truecolor():
+            if os.environ.get("NO_COLOR"):
+                return "\n".join(cls.ASCII_LOGO)
+            return "\n".join(f"{cls.CYAN}{cls.BOLD}{baris}{cls.RESET}" for baris in cls.ASCII_LOGO)
         baris_out: list[str] = []
         for y, baris in enumerate(cls.ASCII_LOGO):
             chars: list[str] = [cls.BOLD]
@@ -178,20 +224,69 @@ class CLITheme:
         cls._rgb_phase = (cls._rgb_phase + 0.05) % 1.0
 
     @classmethod
-    def _interpolasi_border(cls, x: int, y: int, lebar: int, phase: float) -> tuple[int, int, int]:
-        pos = (phase + (x / max(lebar, 1)) * 0.65 + y * 0.07) % 1.0
+    def _interpolasi_border(
+        cls,
+        x: int,
+        y: int,
+        lebar: int,
+        phase: float,
+        tinggi: int = 1,
+        role: str | None = None,
+    ) -> tuple[int, int, int]:
+        color_a, color_b = cls._border_palette(role or cls._active_role)
+        if tinggi <= 1:
+            pos = (phase + (x / max(lebar, 1)) * 0.85) % 1.0
+        else:
+            cx = (max(lebar, 1) - 1) / 2.0
+            cy = (tinggi - 1) / 2.0
+            angle = math.atan2((y - cy) * 2.0, x - cx)
+            pos = (phase + angle / (2.0 * math.pi)) % 1.0
         t = 0.5 * (1.0 - math.cos(2.0 * math.pi * pos))
-        r = int(cls.BORDER_COLOR_A[0] + (cls.BORDER_COLOR_B[0] - cls.BORDER_COLOR_A[0]) * t)
-        g = int(cls.BORDER_COLOR_A[1] + (cls.BORDER_COLOR_B[1] - cls.BORDER_COLOR_A[1]) * t)
-        b = int(cls.BORDER_COLOR_A[2] + (cls.BORDER_COLOR_B[2] - cls.BORDER_COLOR_A[2]) * t)
+        r = int(color_a[0] + (color_b[0] - color_a[0]) * t)
+        g = int(color_a[1] + (color_b[1] - color_a[1]) * t)
+        b = int(color_a[2] + (color_b[2] - color_a[2]) * t)
         return r, g, b
 
     @classmethod
-    def _warnai_garis_tabel(cls, raw_lines: list[str], phase: float) -> list[str]:
+    def _warnai_garis_tabel(
+        cls,
+        raw_lines: list[str],
+        phase: float,
+        role: str | None = None,
+    ) -> list[str]:
+        role_eff = role or cls._active_role
+        if os.environ.get("NO_COLOR"):
+            return list(raw_lines)
+        if not cls._supports_truecolor():
+            warna = cls.warna_role(role_eff)
+            hasil_statis: list[str] = []
+            for line in raw_lines:
+                out_s: list[str] = []
+                idx_s = 0
+                last_s = ""
+                n_s = len(line)
+                while idx_s < n_s:
+                    if line[idx_s] == "\x1b":
+                        m_s = cls._ANSI_RE.match(line, idx_s)
+                        if m_s:
+                            code_s = m_s.group(0)
+                            last_s = "" if code_s in ("\x1b[0m", "\x1b[m") else code_s
+                            out_s.append(code_s)
+                            idx_s = m_s.end()
+                            continue
+                    ch_s = line[idx_s]
+                    if ch_s in cls._BORDER_CHARS:
+                        out_s.append(f"{warna}{ch_s}{cls.RESET}{last_s}")
+                    else:
+                        out_s.append(ch_s)
+                    idx_s += 1
+                hasil_statis.append("".join(out_s) + cls.RESET)
+            return hasil_statis
+
+        tinggi = len(raw_lines)
+        max_len = max((len(cls._ANSI_RE.sub("", ln)) for ln in raw_lines), default=1)
         hasil: list[str] = []
         for y, line in enumerate(raw_lines):
-            # Hitung panjang visual kasar untuk skala gelombang horizontal
-            plain_len = len(cls._ANSI_RE.sub("", line))
             out: list[str] = []
             idx = 0
             vis_x = 0
@@ -208,7 +303,9 @@ class CLITheme:
                         continue
                 ch = line[idx]
                 if ch in cls._BORDER_CHARS:
-                    r, g, b = cls._interpolasi_border(vis_x, y, plain_len, phase)
+                    r, g, b = cls._interpolasi_border(
+                        vis_x, y, max_len, phase, tinggi=tinggi, role=role_eff
+                    )
                     out.append(f"\033[38;2;{r};{g};{b}m{ch}\033[0m")
                     if last_style:
                         out.append(last_style)
@@ -224,8 +321,8 @@ class CLITheme:
         buf = StringIO()
         console = Console(
             file=buf,
-            force_terminal=True,
-            color_system="truecolor",
+            force_terminal=cls._supports_truecolor(),
+            color_system="truecolor" if cls._supports_truecolor() else None,
             legacy_windows=False,
             width=120,
         )
@@ -234,8 +331,27 @@ class CLITheme:
 
     @classmethod
     def _catat_baris(cls, jumlah: int) -> None:
+        if jumlah <= 0:
+            return
+        cls._next_row += jumlah
         if cls._anim_box is not None:
             cls._anim_box["lines_below"] += jumlah
+        for reg in cls._anim_regions:
+            reg["lines_below"] += jumlah
+
+    @classmethod
+    def _daftarkan_region_border(
+        cls, raw_lines: list[str], role: str, abs_row: int, lines_below: int = 0
+    ) -> None:
+        """Daftarkan region border untuk dianimasikan secara kontinu pada layer aktif."""
+        entry = {
+            "lines": raw_lines,
+            "role": role,
+            "abs_row": abs_row,
+            "lines_below": lines_below,
+        }
+        cls._anim_box = entry
+        cls._anim_regions.append(entry)
 
     @staticmethod
     def _pastikan_vt100() -> None:
@@ -286,6 +402,7 @@ class CLITheme:
         stop_event: threading.Event,
         interval: float = 0.06,
         animate_box: bool = True,
+        allow_relative: bool = True,
     ) -> None:
         while not stop_event.wait(interval):
             try:
@@ -293,16 +410,36 @@ class CLITheme:
                 buf: list[str] = ["\0337"]
                 di_atas = cls._logo_terlihat_di_atas()
                 if di_atas:
-                    logo_frame = cls._render_rgb_logo(cls._rgb_phase)
-                    buf.append(f"\033[1;1H{logo_frame}")
-                box_state = cls._anim_box if animate_box else None
-                if box_state is not None:
-                    raw_lines = box_state["lines"]
-                    total_up = len(raw_lines) + box_state["lines_below"]
-                    colored_lines = cls._warnai_garis_tabel(raw_lines, cls._rgb_phase)
-                    buf.append(f"\0338\033[{total_up}A\r")
-                    buf.append("\n".join(colored_lines))
-                if not di_atas and box_state is None:
+                    logo_lines = cls._render_rgb_logo(cls._rgb_phase).splitlines()
+                    for idx, ln in enumerate(logo_lines):
+                        buf.append(f"\033[{1 + idx};1H{ln}")
+
+                rendered_any = False
+                if animate_box:
+                    term_rows = shutil.get_terminal_size((120, 40)).lines
+                    if di_atas and cls._anim_regions and cls._next_row <= term_rows:
+                        for reg in cls._anim_regions:
+                            abs_row = reg.get("abs_row", 0)
+                            lines = reg["lines"]
+                            if abs_row >= 1 and abs_row + len(lines) - 1 <= term_rows:
+                                colored = cls._warnai_garis_tabel(
+                                    lines, cls._rgb_phase, role=reg["role"]
+                                )
+                                for idx, ln in enumerate(colored):
+                                    buf.append(f"\033[{abs_row + idx};1H{ln}")
+                                rendered_any = True
+                    elif allow_relative and cls._anim_box is not None:
+                        raw_lines = cls._anim_box["lines"]
+                        total_up = len(raw_lines) + cls._anim_box["lines_below"]
+                        if total_up > 0:
+                            colored_lines = cls._warnai_garis_tabel(
+                                raw_lines, cls._rgb_phase, role=cls._anim_box["role"]
+                            )
+                            buf.append(f"\0338\033[{total_up}A\r")
+                            buf.append("\r\n".join(colored_lines))
+                            rendered_any = True
+
+                if not di_atas and not rendered_any:
                     continue
                 buf.append("\0338")
                 payload = "".join(buf)
@@ -315,16 +452,16 @@ class CLITheme:
 
     @classmethod
     @contextmanager
-    def _jalankan_animasi(cls, animate_box: bool = True):
-        """Menjalankan animasi rainbow header (dan border tabel bila aktif) selama interaksi."""
-        if not cls._is_interactive():
+    def _jalankan_animasi(cls, animate_box: bool = True, allow_relative: bool = True):
+        """Menjalankan animasi rainbow header dan rotating border gradient selama interaksi."""
+        if not cls._is_interactive() or not cls._supports_truecolor():
             yield
             return
         cls._pastikan_vt100()
         stop_event = threading.Event()
         worker = threading.Thread(
             target=cls._rainbow_worker,
-            args=(stop_event, 0.06, animate_box),
+            args=(stop_event, 0.06, animate_box, allow_relative),
             daemon=True,
         )
         worker.start()
@@ -332,16 +469,22 @@ class CLITheme:
             yield
         finally:
             stop_event.set()
-            worker.join(timeout=0.2)
+            worker.join(timeout=0.3)
+            try:
+                with cls._anim_lock:
+                    sys.stdout.write(cls.RESET)
+                    sys.stdout.flush()
+            except (OSError, ValueError):
+                pass
 
     @classmethod
     def input(cls, prompt: str = "") -> str:
-        """Membaca input user sambil menjalankan animasi rainbow & border tabel terus-menerus."""
+        """Membaca input user sambil menjalankan animasi rotating gradient border."""
         if not cls._is_interactive():
             return builtins.input(prompt)
 
         cls._catat_baris(prompt.count("\n"))
-        with cls._jalankan_animasi(animate_box=True):
+        with cls._jalankan_animasi(animate_box=True, allow_relative=True):
             hasil = builtins.input(prompt)
         cls._catat_baris(1)
         return hasil
@@ -372,7 +515,7 @@ class CLITheme:
                 "bottom-toolbar": "bg:#0F172A fg:#94A3B8",
             }
         )
-        with cls._jalankan_animasi(animate_box=False):
+        with cls._jalankan_animasi(animate_box=True, allow_relative=False):
             hasil = pt_prompt(
                 FormattedText(
                     [("fg:#FF13F0 bold", "◆ "), (f"fg:{accent} bold", f"{pesan}: ")]
@@ -449,10 +592,13 @@ class CLITheme:
     def clear(cls, label_transisi: str = "Berpindah menu") -> None:
         """Jalankan animasi transisi, bersihkan layar penuh, lalu tampilkan ASCII logo RGB."""
         cls._anim_box = None
+        cls._anim_regions = []
+        cls._next_row = 1
         if cls._is_interactive():
             cls.transisi(label_transisi)
             cls._hapus_layar_penuh()
         cls.ascii_header()
+        cls._next_row += len(cls.ASCII_LOGO)
 
     @classmethod
     def jeda(cls, pesan: str = "Tekan [Enter] untuk kembali...") -> None:
@@ -465,21 +611,32 @@ class CLITheme:
 
     @classmethod
     def banner(cls, judul: str, info_baris: list[str], role: str = "GUEST") -> None:
-        warna = cls.warna_role(role)
+        cls._active_role = role
         lebar = max([len(judul)] + [len(b) for b in info_baris] + [54]) + 4
         garis = "═" * lebar
-        print(f"\n{warna}{cls.BOLD}╔{garis}╗{cls.RESET}")
-        biru = "\033[38;2;89;181;247m"
-        pink = "\033[38;2;255;19;240m"
-        judul_styled = f"{pink}{cls.BOLD}✦{cls.RESET} {biru}{cls.BOLD}{judul}{cls.RESET} {pink}{cls.BOLD}✦{cls.RESET}"
+        if cls._supports_truecolor() and role != "GUEST":
+            biru = "\033[38;2;89;181;247m"
+            pink = "\033[38;2;255;19;240m"
+            judul_styled = f"{pink}{cls.BOLD}✦{cls.RESET} {biru}{cls.BOLD}{judul}{cls.RESET} {pink}{cls.BOLD}✦{cls.RESET}"
+        else:
+            judul_styled = f"{cls.BOLD}✦ {judul} ✦{cls.RESET}"
         pad_judul = max(0, lebar - 2 - (len(judul) + 4))
-        print(f"{warna}{cls.BOLD}║  {judul_styled}{' ' * pad_judul}{warna}{cls.BOLD}║{cls.RESET}")
-        print(f"{warna}╠{garis}╣{cls.RESET}")
+        raw_lines = [
+            f"╔{garis}╗",
+            f"║  {judul_styled}{' ' * pad_judul}║",
+            f"╠{garis}╣",
+        ]
         for baris in info_baris:
-            print(
-                f"{warna}║{cls.RESET}  {cls.BOLD}{baris.ljust(lebar - 2)}{cls.RESET}{warna}║{cls.RESET}"
-            )
-        print(f"{warna}{cls.BOLD}╚{garis}╝{cls.RESET}")
+            raw_lines.append(f"║  {cls.BOLD}{baris.ljust(lebar - 2)}{cls.RESET}║")
+        raw_lines.append(f"╚{garis}╝")
+
+        colored_lines = cls._warnai_garis_tabel(raw_lines, cls._rgb_phase, role=role)
+        cls._catat_baris(1)
+        abs_row = cls._next_row
+        print()
+        print("\n".join(colored_lines))
+        cls._catat_baris(len(raw_lines))
+        cls._daftarkan_region_border(raw_lines, role, abs_row=abs_row, lines_below=0)
 
     @classmethod
     def menu_opsi(cls, nomor: str, teks: str, role: str = "GUEST") -> None:
@@ -488,6 +645,7 @@ class CLITheme:
             print(f"  {cls.RED}{cls.BOLD}[{nomor}]{cls.RESET} {cls.DIM}{teks}{cls.RESET}")
         else:
             print(f"  {warna}{cls.BOLD}[{nomor}]{cls.RESET} {teks}")
+        cls._catat_baris(1)
 
     @classmethod
     def pilih_menu(
@@ -499,6 +657,7 @@ class CLITheme:
         tampilkan_opsi_fallback: bool = True,
     ) -> str:
         """Tampilkan menu interaktif berbasis arrow key (Questionary) dengan pointer kustom."""
+        cls._active_role = role
         if not cls._is_interactive():
             if tampilkan_opsi_fallback:
                 for kode, label in opsi:
@@ -520,7 +679,7 @@ class CLITheme:
         choices = [
             questionary.Choice(title=label, value=kode) for kode, label in opsi
         ]
-        with cls._jalankan_animasi(animate_box=False):
+        with cls._jalankan_animasi(animate_box=True, allow_relative=False):
             hasil = questionary.select(
                 pesan,
                 choices=choices,
@@ -529,6 +688,7 @@ class CLITheme:
                 instruction="(Gunakan ↑/↓ lalu Enter)",
                 style=style,
             ).ask()
+        cls._catat_baris(1)
         if hasil is None:
             return "0"
         return str(hasil)
@@ -605,19 +765,31 @@ class CLITheme:
             full_screen=False,
         )
         print()
-        with cls._jalankan_animasi(animate_box=False):
+        with cls._jalankan_animasi(animate_box=True, allow_relative=False):
             hasil = bool(app.run())
         cls._catat_baris(2)
         return hasil
 
     @classmethod
     def section(cls, judul: str, role: str = "GUEST", subjudul: str = "") -> None:
-        biru = "\033[38;2;89;181;247m"
-        pink = "\033[38;2;255;19;240m"
-        print(f"\n{pink}{cls.BOLD}✦{cls.RESET} {biru}{cls.BOLD}{judul}{cls.RESET} {pink}{cls.BOLD}✦{cls.RESET}")
-        print(f"{biru}{'─' * max(24, len(judul) + 6)}{cls.RESET}")
+        cls._active_role = role
+        if cls._supports_truecolor() and role != "GUEST":
+            biru = "\033[38;2;89;181;247m"
+            pink = "\033[38;2;255;19;240m"
+            heading = f"{pink}{cls.BOLD}✦{cls.RESET} {biru}{cls.BOLD}{judul}{cls.RESET} {pink}{cls.BOLD}✦{cls.RESET}"
+        else:
+            heading = f"{cls.BOLD}✦ {judul} ✦{cls.RESET}"
+        border_raw = ["─" * max(24, len(judul) + 6)]
+        border_colored = cls._warnai_garis_tabel(border_raw, cls._rgb_phase, role=role)
+        cls._catat_baris(2)
+        abs_row = cls._next_row
+        print(f"\n{heading}")
+        print(border_colored[0])
+        cls._catat_baris(1)
+        cls._daftarkan_region_border(border_raw, role, abs_row=abs_row, lines_below=0)
         if subjudul:
             print(f"{cls.DIM}  {subjudul}{cls.RESET}")
+            cls._catat_baris(1)
 
     @classmethod
     def kartu(cls, judul: str, baris: list[tuple[str, str]], role: str = "GUEST") -> None:
@@ -627,7 +799,13 @@ class CLITheme:
         cls.section(judul, role)
         for kunci, nilai in baris:
             print(f"  {warna}{cls.BOLD}{kunci.ljust(label_w)}{cls.RESET} : {nilai}")
-        print(f"{warna}{'─' * 56}{cls.RESET}")
+            cls._catat_baris(1)
+        bottom_raw = ["─" * 56]
+        bottom_colored = cls._warnai_garis_tabel(bottom_raw, cls._rgb_phase, role=role)
+        abs_row = cls._next_row
+        print(bottom_colored[0])
+        cls._catat_baris(1)
+        cls._daftarkan_region_border(bottom_raw, role, abs_row=abs_row, lines_below=0)
 
     @classmethod
     def sukses(cls, pesan: str) -> None:
@@ -675,12 +853,19 @@ class CLITheme:
         judul: str,
         kolom: list[dict],
         baris_data: list[tuple[str, ...]],
+        role: str | None = None,
     ) -> None:
-        """Helper bersama untuk merender tabel Rich dengan header bold & border animasi #59B5F7 <-> #FF13F0."""
+        """Helper bersama untuk merender tabel Rich dengan border gradient sesuai role."""
+        role_eff = role or cls._active_role
+        title_str = (
+            f"[bold #FF13F0]✦[/] [bold #59B5F7]{judul}[/] [bold #FF13F0]✦[/]"
+            if cls._supports_truecolor() and role_eff != "GUEST"
+            else f"[bold]✦ {judul} ✦[/]"
+        )
         table = Table(
-            title=f"[bold #FF13F0]✦[/] [bold #59B5F7]{judul}[/] [bold #FF13F0]✦[/]",
+            title=title_str,
             box=box.ROUNDED,
-            header_style="bold bright_white on #5B21B6",
+            header_style="bold bright_white on #5B21B6" if cls._supports_truecolor() else "bold",
             show_lines=True,
             expand=False,
         )
@@ -689,10 +874,13 @@ class CLITheme:
         for row in baris_data:
             table.add_row(*row)
         raw_lines = cls._render_rich_lines(table)
-        colored_lines = cls._warnai_garis_tabel(raw_lines, cls._rgb_phase)
+        colored_lines = cls._warnai_garis_tabel(raw_lines, cls._rgb_phase, role=role_eff)
+        cls._catat_baris(1)
+        abs_row = cls._next_row
         print()
         print("\n".join(colored_lines))
-        cls._anim_box = {"lines": raw_lines, "lines_below": 0}
+        cls._catat_baris(len(raw_lines))
+        cls._daftarkan_region_border(raw_lines, role_eff, abs_row=abs_row, lines_below=0)
 
     @classmethod
     def tabel_lowongan(
@@ -845,22 +1033,32 @@ class CLITheme:
         judul: str,
         baris: list[tuple[str, str]],
         border_style: str = "green",
+        role: str | None = None,
     ) -> None:
-        """Tampilkan detail data di dalam Rich Panel dengan garis animasi #59B5F7 <-> #FF13F0."""
+        """Tampilkan detail data di dalam Rich Panel dengan border rotating gradient sesuai role."""
+        role_eff = role or cls._active_role
         grid = Table.grid(padding=(0, 2))
         grid.add_column(style=f"bold {border_style}", no_wrap=True)
         grid.add_column(style="white")
         for k, v in baris:
             grid.add_row(f"{k}:", v)
+        title_str = (
+            f"[bold #FF13F0]✦[/] [bold #59B5F7]{judul}[/] [bold #FF13F0]✦[/]"
+            if cls._supports_truecolor() and role_eff != "GUEST"
+            else f"[bold]✦ {judul} ✦[/]"
+        )
         panel = Panel(
             grid,
-            title=f"[bold #FF13F0]✦[/] [bold #59B5F7]{judul}[/] [bold #FF13F0]✦[/]",
+            title=title_str,
             box=box.ROUNDED,
             expand=False,
             padding=(1, 2),
         )
         raw_lines = cls._render_rich_lines(panel)
-        colored_lines = cls._warnai_garis_tabel(raw_lines, cls._rgb_phase)
+        colored_lines = cls._warnai_garis_tabel(raw_lines, cls._rgb_phase, role=role_eff)
+        cls._catat_baris(1)
+        abs_row = cls._next_row
         print()
         print("\n".join(colored_lines))
-        cls._anim_box = {"lines": raw_lines, "lines_below": 0}
+        cls._catat_baris(len(raw_lines))
+        cls._daftarkan_region_border(raw_lines, role_eff, abs_row=abs_row, lines_below=0)

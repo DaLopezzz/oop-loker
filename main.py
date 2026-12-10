@@ -949,6 +949,16 @@ def main() -> None:
         )
 
         if pilih == "0":
+            CLITheme.clear("Menutup aplikasi")
+            CLITheme.panel_detail(
+                "Sampai Jumpa!",
+                [
+                    ("Aplikasi", "GET A JOB — Portal Rekrutmen & Pencarian Kerja"),
+                    ("Status", "Terima kasih telah menggunakan layanan kami."),
+                ],
+                border_style="cyan",
+                role="GUEST",
+            )
             CLITheme.info("Sampai jumpa!")
             break
         if pilih == "2":
@@ -957,6 +967,15 @@ def main() -> None:
                 "Registrasi Akun User",
                 "GUEST",
                 "Masukkan '0' untuk membatalkan registrasi",
+            )
+            CLITheme.panel_detail(
+                "Form Registrasi Akun",
+                [
+                    ("Data Wajib", "Nama lengkap, Email, Password, Konfirmasi Password"),
+                    ("Opsional", "Nomor Telepon, Alamat (ketik '0' untuk batal)"),
+                ],
+                border_style="cyan",
+                role="GUEST",
             )
             nama = _input_teks_loop("Nama lengkap (0 batal): ", "Nama")
             if nama is None:
@@ -1009,6 +1028,15 @@ def main() -> None:
             "Login Pengguna",
             "GUEST",
             "Masukkan '0' untuk membatalkan login",
+        )
+        CLITheme.panel_detail(
+            "Form Login Pengguna",
+            [
+                ("Akses", "Masukkan Email dan Password akun Anda"),
+                ("Batal", "Ketik '0' kapan saja untuk kembali ke menu utama"),
+            ],
+            border_style="cyan",
+            role="GUEST",
         )
         email = _input_email_loop("Email (0 batal): ")
         if email is None:

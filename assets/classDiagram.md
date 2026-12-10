@@ -569,7 +569,8 @@ Perusahaan "1" o-- "0..*" HRD : memiliki >
 ' --- Composition (Whole-Part Kuat) ---
 Perusahaan "1" *-- "0..*" Lowongan : menyediakan >
 
-' --- Dependency (Penggunaan Enum) ---
+' --- Dependency (Penggunaan Enum & Pembuatan HRD) ---
+AdminPerusahaan ..> HRD : <<create>>
 PengajuanPerusahaan ..> StatusPengajuan : <<use>>
 Lamaran ..> StatusLamaran : <<use>>
 Lowongan ..> StatusLowongan : <<use>>
@@ -598,7 +599,7 @@ Untuk melengkapi gambaran arsitektur berlapis aktual di kode program:
   * `Validator` (`util/validator.py`): `cek_teks()`, `cek_email()`, `cek_rentang_gaji()`.
   * `Session` (`util/session.py`): `pengguna_aktif`, `login()`, `logout()`, `is_authenticated()`.
   * `DatabaseConnection` (`util/database_connection.py`): `HOST`, `PORT`, `USER`, `PASSWORD`, `DATABASE`, `get_connection()`.
-  * `CLITheme` (`util/cli_theme.py`): helper ANSI color, ASCII logo RGB animasi, banner, kartu, menu, dan input CLI.
+  * `CLITheme`, `_SaranCompleter`, `_SaranAutoSuggest` (`util/cli_theme.py`): helper ANSI truecolor, ASCII logo RGB & rotating border gradient per role / pra-auth (`#304B8E` + `#FFFFFF`), banner, kartu, panel detail, tabel Rich, menu interaktif arrow-key, konfirmasi panah, serta dropdown saran teks otomatis.
 
 ### PlantUML — Service, DAO & Utility Layer
 
@@ -770,11 +771,17 @@ package "dao" {
 
 package "util" {
     class ReportGenerator {
-        + {static} QR_MEDIA_PATH : Path
         + {static} QR_TARGET_URL : str
+        # {static} _BULAN_ID : tuple
+        # {static} _BULAN_ROMAWI : tuple
         --
-        + {static} buat_laporan_keputusan(lamaran : Lamaran, hrd : HRD, base_dir : str = "report") : str
-        + {static} render_pdf(nama_file : str, nomor_surat : str, tanggal : str, nama_perusahaan : str, alamat_perusahaan : str, email_hrd : str, nama_pelamar : str, email_pelamar : str, posisi : str, lokasi : str, tanggal_lamaran : str, nama_hrd : str, jabatan_hrd : str, is_approved : bool, alasan : str) : None
+        # <<classmethod>> _format_tanggal_id(dt : datetime) : str
+        # <<classmethod>> _format_tanggal_lamaran(nilai : datetime | str) : str
+        # <<classmethod>> _buat_nomor_surat(id_lamaran : int, dt : datetime) : str
+        # {static} _escape_html(teks : str) : str
+        # {static} _draw_footer(canvas, doc) : None
+        + <<classmethod>> buat_laporan_keputusan(lamaran : Lamaran, hrd : HRD, base_dir : str = "report") : str
+        + <<classmethod>> render_pdf(nama_file : str, nomor_surat : str, tanggal : str, nama_perusahaan : str, alamat_perusahaan : str, email_hrd : str, nama_pelamar : str, email_pelamar : str, posisi : str, lokasi : str, tanggal_lamaran : str, nama_hrd : str, jabatan_hrd : str, is_approved : bool, alasan : str) : None
     }
 
     class Validator {
@@ -802,38 +809,99 @@ package "util" {
         + {static} get_connection()
     }
 
+    class _SaranCompleter {
+        - _daftar_saran : list<tuple<str, str, str>>
+        --
+        + __init__(daftar_saran : list<tuple<str, str, str>>) : None
+        + get_completions(document : Document, complete_event)
+    }
+
+    class _SaranAutoSuggest {
+        - _daftar_saran : list<tuple<str, str, str>>
+        --
+        + __init__(daftar_saran : list<tuple<str, str, str>>) : None
+        + get_suggestion(buffer : Buffer, document : Document) : Optional<Suggestion>
+    }
+
     class CLITheme {
+        + {static} RESET, BOLD, DIM : str
+        + {static} RED, GREEN, YELLOW, BLUE, MAGENTA, CYAN, WHITE : str
         + {static} ROLE_COLORS : dict
         + {static} ASCII_LOGO : tuple
+        + {static} BORDER_COLOR_A : tuple = (89, 181, 247)
+        + {static} BORDER_COLOR_B : tuple = (255, 19, 240)
+        + {static} PREAUTH_BORDER_HEX : str = "#304B8E"
+        + {static} BORDER_WHITE_HEX : str = "#FFFFFF"
+        + {static} MENU_POINTER : str = "⚡"
+        + {static} ROLE_HEX : dict
+        # {static} _BORDER_CHARS : frozenset
+        # {static} _ANSI_RE : re.Pattern
+        # {static} _rgb_phase : float = 0.0
+        # {static} _active_role : str = "GUEST"
+        # {static} _next_row : int = 1
+        # {static} _anim_box : dict | None = None
+        # {static} _anim_regions : list<dict>
+        # {static} _anim_lock : threading.Lock
         --
-        + {static} warna_role(role : str) : str
-        + {static} ascii_header() : None
-        + {static} transisi(label : str = "Berpindah menu") : None
-        + {static} input(prompt : str = "") : str
-        + {static} clear(label_transisi : str = "Berpindah menu") : None
-        + {static} jeda(pesan : str = "Tekan [Enter] untuk kembali...") : None
-        + {static} banner(judul : str, info_baris : list<str>, role : str = "GUEST") : None
-        + {static} menu_opsi(nomor : str, teks : str, role : str = "GUEST") : None
-        + {static} section(judul : str, role : str = "GUEST", subjudul : str = "") : None
-        + {static} kartu(judul : str, baris : list<tuple<str, str>>, role : str = "GUEST") : None
-        + {static} sukses(pesan : str) : None
-        + {static} gagal(pesan : str) : None
-        + {static} info(pesan : str) : None
-        + {static} tampilkan_hasil(ok : bool, pesan : str) : None
-        + {static} status_badge(status : str) : str
+        + <<classmethod>> warna_role(role : str) : str
+        # {static} _is_interactive() : bool
+        # <<classmethod>> _supports_truecolor() : bool
+        # {static} _hex_ke_rgb(hex_color : str) : tuple<int, int, int>
+        # <<classmethod>> _border_palette(role : str) : tuple<tuple<int, int, int>, tuple<int, int, int>>
+        # <<classmethod>> _render_rgb_logo(phase : float) : str
+        + <<classmethod>> ascii_header() : None
+        # <<classmethod>> _interpolasi_border(x : int, y : int, lebar : int, phase : float, tinggi : int = 1, role : Optional<str> = None) : tuple<int, int, int>
+        # <<classmethod>> _warnai_garis_tabel(raw_lines : list<str>, phase : float, role : Optional<str> = None) : list<str>
+        # <<classmethod>> _render_rich_lines(renderable) : list<str>
+        # <<classmethod>> _catat_baris(jumlah : int) : None
+        # <<classmethod>> _daftarkan_region_border(raw_lines : list<str>, role : str, abs_row : int, lines_below : int = 0) : None
+        # {static} _pastikan_vt100() : None
+        # {static} _logo_terlihat_di_atas() : bool
+        # <<classmethod>> _rainbow_worker(stop_event : threading.Event, interval : float = 0.06, animate_box : bool = True, allow_relative : bool = True) : None
+        # <<classmethod>> _jalankan_animasi(animate_box : bool = True, allow_relative : bool = True)
+        + <<classmethod>> input(prompt : str = "") : str
+        + <<classmethod>> input_dengan_saran(pesan : str, daftar_saran : list<tuple<str, str, str>>, role : str = "GUEST", placeholder : str = "kosongkan = semua") : str
+        # {static} _hapus_layar_penuh() : None
+        + <<classmethod>> transisi(label : str = "Berpindah menu") : None
+        + <<classmethod>> clear(label_transisi : str = "Berpindah menu") : None
+        + <<classmethod>> jeda(pesan : str = "Tekan [Enter] untuk kembali...") : None
+        + <<classmethod>> banner(judul : str, info_baris : list<str>, role : str = "GUEST") : None
+        + <<classmethod>> menu_opsi(nomor : str, teks : str, role : str = "GUEST") : None
+        + <<classmethod>> pilih_menu(pesan : str, opsi : list<tuple<str, str>>, role : str = "GUEST", pointer : Optional<str> = None, tampilkan_opsi_fallback : bool = True) : str
+        + <<classmethod>> konfirmasi_panah(pesan : str, role : str = "GUEST", default : bool = True, label_ya : str = "Ya", label_tidak : str = "Tidak") : bool
+        + <<classmethod>> section(judul : str, role : str = "GUEST", subjudul : str = "") : None
+        + <<classmethod>> kartu(judul : str, baris : list<tuple<str, str>>, role : str = "GUEST") : None
+        + <<classmethod>> sukses(pesan : str) : None
+        + <<classmethod>> gagal(pesan : str) : None
+        + <<classmethod>> info(pesan : str) : None
+        + <<classmethod>> tampilkan_hasil(ok : bool, pesan : str) : None
+        + <<classmethod>> status_badge(status : str) : str
+        # {static} _rich_status(status : str) : str
+        # <<classmethod>> _tampilkan_tabel(judul : str, kolom : list<dict>, baris_data : list<tuple<str, ...>>, role : Optional<str> = None) : None
+        + <<classmethod>> tabel_lowongan(daftar_lowongan : list<Lowongan>, judul : str = "Daftar Lowongan Tersedia", tampilkan_perusahaan : bool = True) : None
+        + <<classmethod>> tabel_lamaran_user(daftar_lamaran : list<Lamaran>, judul : str = "Riwayat & Status Lamaran Saya") : None
+        + <<classmethod>> tabel_lamaran_hrd(daftar_lamaran : list<Lamaran>, judul : str = "Daftar Lamaran Masuk") : None
+        + <<classmethod>> tabel_hrd(daftar_hrd : list, judul : str = "Daftar Akun HRD") : None
+        + <<classmethod>> tabel_pengguna(daftar_pengguna : list, judul : str = "Daftar Pengguna Sistem") : None
+        + <<classmethod>> tabel_perusahaan(daftar_pt : list, judul : str = "Daftar Perusahaan") : None
+        + <<classmethod>> tabel_pengajuan(daftar_pengajuan : list, judul : str = "Daftar Pengajuan Perusahaan") : None
+        + <<classmethod>> panel_detail(judul : str, baris : list<tuple<str, str>>, border_style : str = "green", role : Optional<str> = None) : None
     }
 }
 
-' Inheritance DAO
-PenggunaDAO <|-- PenggunaDAOImpl
-PerusahaanDAO <|-- PerusahaanDAOImpl
-LowonganDAO <|-- LowonganDAOImpl
-LamaranDAO <|-- LamaranDAOImpl
+' Realization DAO
+PenggunaDAO <|.. PenggunaDAOImpl
+PerusahaanDAO <|.. PerusahaanDAOImpl
+LowonganDAO <|.. LowonganDAOImpl
+LamaranDAO <|.. LamaranDAOImpl
+LamaranDAOImpl ..> LowonganDAOImpl
 
-' Service Dependencies
+' Service & Util Dependencies
 AuthService --> PenggunaDAO
 AuthService --> Session
 AuthService ..> Validator
+AuthService ..> User
+AuthService ..> Pengguna
 LowonganService --> LowonganDAO
 LamaranService --> LowonganDAO
 LamaranService --> LamaranDAO
@@ -841,6 +909,10 @@ LamaranService ..> ReportGenerator
 VerifikasiService --> PerusahaanDAO
 VerifikasiService --> PenggunaDAO
 VerifikasiService --> LowonganDAO
+VerifikasiService ..> AdminPerusahaan
+VerifikasiService ..> HRD
+CLITheme ..> _SaranCompleter
+CLITheme ..> _SaranAutoSuggest
 
 ' DAO -> DatabaseConnection
 PenggunaDAOImpl ..> DatabaseConnection
