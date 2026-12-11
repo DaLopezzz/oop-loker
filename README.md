@@ -4,7 +4,7 @@
 [![MySQL](https://img.shields.io/badge/Database-MySQL-4479A1?logo=mysql&logoColor=white)](https://www.mysql.com/)
 [![Architecture](https://img.shields.io/badge/Architecture-Layered%20%2B%20DAO-0F766E)](#arsitektur-program)
 
-**GET A JOB** adalah aplikasi portal pencarian lowongan kerja dan rekrutmen berbasis **Object-Oriented Programming (OOP)** untuk Tugas Akhir mata kuliah **Pemrograman Berbasis Objek (PBO)** oleh **Kelompok 5**. Sistem ini menghubungkan pencari kerja (*User*), admin perusahaan (`AdminPerusahaan`), HRD (`HRD`), dan admin sistem (`AdminSistem`) dalam satu alur kerja CLI yang terstruktur, tervalidasi, dan menghasilkan laporan keputusan resmi berformat PDF.
+**GET A JOB** adalah sistem portal pencarian lowongan kerja dan rekrutmen berbasis **Object-Oriented Programming (OOP)** untuk Tugas Akhir mata kuliah **Pemrograman Berbasis Objek (PBO)** oleh **Kelompok 5**. Sistem ini menghubungkan pencari kerja (*User*), admin perusahaan (`AdminPerusahaan`), HRD (`HRD`), dan admin sistem (`AdminSistem`) dalam satu alur kerja CLI yang terstruktur, tervalidasi, dan menghasilkan laporan keputusan resmi berformat PDF.
 
 ### 👥 Anggota Kelompok 5
 
@@ -65,11 +65,13 @@ python3 main.py
 
 1. [Cara Menjalankan Project](#-cara-menjalankan-project)
 2. [Arsitektur Program](#-arsitektur-program)
-3. [System Diagrams](#-system-diagrams)
-4. [Implementasi 4 Pilar OOP](#-implementasi-4-pilar-oop)
-5. [Pemetaan Relasi Class Diagram ke Kode](#-pemetaan-relasi-class-diagram-ke-kode)
-6. [Alur Eksekusi Lintas Lapisan (Traceability Matrix)](#-alur-eksekusi-lintas-lapisan-traceability-matrix)
-7. [Pola Desain & Strategi Persistensi](#-pola-desain--strategi-persistensi)
+3. [Use Case Diagram](#-use-case-diagram)
+4. [Class Diagram](#-class-diagram)
+5. [Sequence Diagram](#-sequence-diagram)
+6. [Activity Diagram](#-activity-diagram)
+7. [Implementasi 4 Pilar OOP](#-implementasi-4-pilar-oop)
+8. [Pemetaan Relasi Class Diagram ke Kode](#-pemetaan-relasi-class-diagram-ke-kode)
+9. [Alur Eksekusi Lintas Lapisan (Traceability Matrix)](#-alur-eksekusi-lintas-lapisan-traceability-matrix)
 
 ---
 
@@ -149,27 +151,20 @@ oop-loker/
 
 ---
 
-## 🖼️ System Diagrams
 
-Seluruh diagram arsitektur di bawah ini disinkronkan **100% terhadap implementasi aktual** (`main.py`, `models/`, `services/`, `dao/`, dan `util/`) serta tersedia dalam format gambar **WEBP** dan file **editable `.drawio`** di [assets/diagrams/](assets/diagrams/).
-
-### 🧩 Use Case Diagram
-
-Memodelkan interaksi **4 Aktor** (`User`, `AdminPerusahaan`, `HRD`, dan `AdminSistem`) dalam sistem **GET A JOB**, termasuk pencarian lowongan (`keyword`, `lokasi`, `gaji_min`), pengajuan lamaran, pengajuan perusahaan (maks. 1 pengajuan berstatus `DIAJUKAN`), penutupan lowongan aktif otomatis saat status perusahaan dicabut, pembuatan laporan PDF otomatis oleh `ReportGenerator`, serta verifikasi pengajuan perusahaan.
+## 🧩 Use Case Diagram
 
 ![Use Case Diagram](assets/diagrams/usecase.webp)
 
 > 📄 Sumber editable: [usecase.drawio](assets/diagrams/usecase.drawio) | Spesifikasi & PlantUML: [Dokumentasi Use Case Diagram](assets/useCase.md)
 
-### 🏛️ Class Diagram
-
-Memodelkan struktur kelas domain (`models/`), enkapsulasi atribut (`report_path`, `cv_path`, rentang gaji, status terkunci), *enum* status sistem, relasi serta *multiplicity* antar-entitas (termasuk `Perusahaan "1" o-- "0..*" HRD`), catatan bahwa `catatan_hrd` bersifat *in-memory* ke PDF tanpa persistensi DB, serta lapisan `services/` (termasuk `VerifikasiService --> LowonganDAO`), `dao/`, dan `util/`.
+## 🏛️ Class Diagram
 
 ![Class Diagram](assets/diagrams/class.webp)
 
 > 📄 Sumber editable: [class.drawio](assets/diagrams/class.drawio) | Spesifikasi & PlantUML: [Dokumentasi Class Diagram](assets/classDiagram.md)
 
-### 🔄 Sequence Diagram
+## 🔄 Sequence Diagram
 
 Menggambarkan urutan interaksi dinamis antar-objek pada **3 skenario utama**:
 1. Pengajuan Lamaran Pekerjaan oleh `User` (`LamaranService.ajukan_lamaran`).
@@ -180,7 +175,7 @@ Menggambarkan urutan interaksi dinamis antar-objek pada **3 skenario utama**:
 
 > 📄 Sumber editable: [sequence.drawio](assets/diagrams/sequence.drawio) | Spesifikasi & PlantUML: [Dokumentasi Sequence Diagram](assets/SequenceDiagram.md)
 
-### ⚡ Activity Diagram
+## ⚡ Activity Diagram
 
 Memodelkan alur kerja (*workflow*) proses bisnis sistem lengkap dengan *swimlane* antar aktor, *decision node* (termasuk guard role `USER` & pengecekan `ada_pengajuan_pending()` serta penutupan lowongan aktif saat status perusahaan dicabut), pembuatan laporan PDF `ReportGenerator`, promosi role `User` $\rightarrow$ `AdminPerusahaan` via `PenggunaDAOImpl.update(admin_pt)`, serta pengelolaan akun HRD dan publikasi lowongan.
 
@@ -236,14 +231,5 @@ Memodelkan alur kerja (*workflow*) proses bisnis sistem lengkap dengan *swimlane
 | **3. Keputusan HRD & Surat Keputusan PDF** | `_jalankan_dashboard_hrd()` (Menu 3) | `LamaranService.proses_keputusan()` | `HRD.putuskan_status()` $\rightarrow$ `Lamaran.ubah_status()` & `tambah_catatan()` | `ReportGenerator.buat_laporan_keputusan()` (simpan `.pdf` + QR), `LamaranDAOImpl.update_status()` (`UPDATE lamaran SET STATUS, report_path`) |
 | **4. Verifikasi Pengajuan & Promosi Role** | `_jalankan_dashboard_admin_sistem()` (Menu 1) | `VerifikasiService.proses_verifikasi()` (validasi pemohon masih `USER`) | `AdminSistem.verifikasi_pengajuan()` $\rightarrow$ `PengajuanPerusahaan.setujui()` $\rightarrow$ `AdminPerusahaan` baru | `PerusahaanDAOImpl.simpan_perusahaan_dan_pengajuan()` (transaksi DB), `PenggunaDAOImpl.update(admin_pt)` (`UPDATE role = 'ADMIN_PERUSAHAAN'`) |
 | **5. Pencabutan Status PT & Tutup Lowongan** | `_jalankan_dashboard_admin_sistem()` (Menu 3) | `VerifikasiService.ubah_status_perusahaan()` | `AdminSistem.kelola_perusahaan()` mengubah `Perusahaan.status_verifikasi` | `PerusahaanDAOImpl.update_perusahaan()`, lalu jika status $\neq$ `DISETUJUI`: `LowonganDAOImpl.tutup_semua_by_perusahaan()` (`TERBUKA` $\rightarrow$ `DITUTUP`) |
-
----
-
-## 🏛️ Pola Desain & Strategi Persistensi
-
-* **Layered Architecture:** Memisahkan tanggung jawab secara tegas antara presentasi CLI ([`main.py`](main.py) & [`util/cli_theme.py`](util/cli_theme.py)), aturan domain & invarian objek ([`models/`](models/)), orkestrasi use case & transaksi ([`services/`](services/)), serta akses query MySQL ([`dao/`](dao/)).
-* **DAO Pattern (*Interface* + *Implementation*):** Setiap entitas utama memiliki kontrak abstrak `ABC` (`PenggunaDAO`, `PerusahaanDAO`, `LowonganDAO`, `LamaranDAO`) yang diimplementasikan oleh kelas `*_dao_impl.py`, sehingga lapisan `services/` tidak bergantung langsung pada sintaks SQL.
-* **Single Table Inheritance (STI) pada `PenggunaDAOImpl`:** Keempat subclass aktor (`User`, `AdminPerusahaan`, `HRD`, `AdminSistem`) dipetakan ke **satu tabel MySQL `pengguna`** menggunakan kolom diskriminator `role` (`_extract_sti_fields()` & `_map_row_to_pengguna()` di [`dao/pengguna_dao_impl.py`](dao/pengguna_dao_impl.py)). Strategi ini memungkinkan promosi role `USER` $\rightarrow$ `AdminPerusahaan` cukup lewat `UPDATE` tanpa mengubah `id_pengguna` atau memutus relasi lamaran lama.
-* **Persistensi Selektif `catatan_hrd` (*In-Memory* ke PDF):** Kolom `catatan_hrd` pada kelas `Lamaran` sengaja disimpan di memori saja untuk dicetak langsung ke dokumen PDF oleh `ReportGenerator.buat_laporan_keputusan()`, sementara `LamaranDAOImpl.update_status()` hanya memperbarui kolom `STATUS` dan `report_path` di tabel `lamaran` sesuai skema [`assets/Query.sql`](assets/Query.sql).
 
 ---
